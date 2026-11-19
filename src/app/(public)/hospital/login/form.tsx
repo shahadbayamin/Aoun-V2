@@ -8,20 +8,7 @@ import { api, Spinner } from "@/components/client";
 
 type H = { code: string; nameAr: string; nameEn: string; city: string };
 
-// City names are stored in English; show and search them in Arabic too.
-const CITY_AR: Record<string, string> = {
-  Riyadh: "الرياض", Jeddah: "جدة", Makkah: "مكة المكرمة", Mecca: "مكة المكرمة", Madinah: "المدينة المنورة", Medina: "المدينة المنورة",
-  Dammam: "الدمام", Khobar: "الخبر", "Al Khobar": "الخبر", Dhahran: "الظهران", Qatif: "القطيف", "Al Ahsa": "الأحساء", Hofuf: "الهفوف",
-  Jubail: "الجبيل", "Hafar Al-Batin": "حفر الباطن", Taif: "الطائف", Abha: "أبها", "Khamis Mushait": "خميس مشيط", Bisha: "بيشة",
-  Tabuk: "تبوك", Hail: "حائل", Buraidah: "بريدة", Unaizah: "عنيزة", "Ar Rass": "الرس", Jazan: "جازان", Sabya: "صبيا", Najran: "نجران",
-  "Al Baha": "الباحة", Baljurashi: "بلجرشي", Arar: "عرعر", Sakaka: "سكاكا", "Al Qurayyat": "القريات", Yanbu: "ينبع", Rabigh: "رابغ",
-  "Al Qunfudhah": "القنفذة", "Al Kharj": "الخرج", Majmaah: "المجمعة",
-  "Al Zulfi": "الزلفي", Shaqra: "شقراء", Diriyah: "الدرعية", Dawadmi: "الدوادمي", Afif: "عفيف", "Wadi Al Dawasir": "وادي الدواسر", "Al Aflaj": "الأفلاج", "Al Quwayiyah": "القويعية", "Hotat Bani Tamim": "حوطة بني تميم", "Al Muzahimiyah": "المزاحمية", Rumah: "رماح", Thadiq: "ثادق", Huraymila: "حريملاء", "Al Ghat": "الغاط", "Al Sulayyil": "السليل", Durma: "ضرما", Marat: "مرات", "Al Dilam": "الدلم", "Al Lith": "الليث", "Al Jamoum": "الجموم", "Al Kamil": "الكامل", Khulais: "خليص", Turabah: "تربة", Ranyah: "رنية", "Al Khurmah": "الخرمة", "Al Muwayh": "المويه", Adham: "أضم", Bahrah: "بحرة", "Al Ula": "العلا", Badr: "بدر", Khaybar: "خيبر", "Al Hanakiyah": "الحناكية", "Mahd Al Dhahab": "مهد الذهب", "Wadi Al Fara": "وادي الفرع", "Al Ais": "العيص", "Al Bukayriyah": "البكيرية", "Al Badaya": "البدائع", "Al Mithnab": "المذنب", "Riyadh Al Khabra": "رياض الخبراء", "Uyun Al Jiwa": "عيون الجواء", "Al Asyah": "الأسياح", "Al Nabhaniyah": "النبهانية", "Al Shimasiyah": "الشماسية", "Uqlat Al Suqur": "عقلة الصقور", Dariyah: "ضرية", "Al Khafji": "الخفجي", "Ras Tanura": "رأس تنورة", Abqaiq: "بقيق", "Al Nairyah": "النعيرية", "Qaryat Al Ulya": "قرية العليا", Safwa: "صفوى", "Al Oyun": "العيون", Salwa: "سلوى", Muhayil: "محايل عسير", "Al Namas": "النماص", "Sarat Abidah": "سراة عبيدة", "Rijal Almaa": "رجال ألمع", Tathleeth: "تثليث", "Ahad Rafidah": "أحد رفيدة", "Dhahran Al Janub": "ظهران الجنوب", "Sabt Al Alayah": "سبت العلايا", "Al Majaridah": "المجاردة", Tanomah: "تنومة", Bareq: "بارق", "Al Birk": "البرك", Duba: "ضباء", "Al Wajh": "الوجه", Umluj: "أملج", Tayma: "تيماء", Haql: "حقل", "Al Bad": "البدع", Baqaa: "بقعاء", "Al Ghazalah": "الغزالة", "Al Shinan": "الشنان", Mawqaq: "موقق", "Al Hait": "الحائط", "Al Shamli": "الشملي", Rafha: "رفحاء", Turaif: "طريف", "Al Uwayqilah": "العويقيلة", "Dumat Al Jandal": "دومة الجندل", Tabarjal: "طبرجل", "Abu Arish": "أبو عريش", Samtah: "صامطة", Baish: "بيش", "Ahad Al Masarihah": "أحد المسارحة", "Al Darb": "الدرب", "Al Aridhah": "العارضة", Farasan: "فرسان", "Al Daer": "الداير", Damad: "ضمد", "Al Edabi": "العيدابي", Sharurah: "شرورة", Habuna: "حبونا", "Badr Al Janub": "بدر الجنوب", Yadamah: "يدمة", "Al Mikhwah": "المخواة", "Al Mandaq": "المندق", "Al Aqiq": "العقيق", Qilwah: "قلوة",
-};
-const CITY_EN: Record<string, string> = Object.fromEntries(Object.entries(CITY_AR).map(([en, ar]) => [ar, en]));
-/** A city in the chosen language, whether it was saved in English or in Arabic. */
-const cityAr = (c: string) => CITY_AR[c] ?? c;
-const cityEn = (c: string) => CITY_EN[c] ?? c;
+import { cityAr, cityEn } from "@/lib/cities";
 
 // ── Search: forgiving Arabic/English matching ─────────────────────────────
 /** Normalise Arabic spelling variants (أ/إ/آ, ة/ه, ى/ي, tashkeel…), case and punctuation. */

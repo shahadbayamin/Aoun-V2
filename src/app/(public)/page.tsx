@@ -1,26 +1,31 @@
 import Link from "next/link";
-import { Building2, Check, UserRound } from "lucide-react";
+import { Building2, Check, CloudUpload, Link2, MonitorCheck, QrCode, UserRound } from "lucide-react";
 import { getT } from "@/lib/i18n";
 import { prisma } from "@/lib/db";
 import { HeroNetwork } from "@/components/landing/HeroNetwork";
 import { PhoneMock, ScanMock, UploadMock } from "@/components/landing/Mocks";
 import { CountUp, DrawLine, Reveal } from "@/components/Reveal";
+import { ScrollProgress, Tilt } from "@/components/landing/Motion";
+import { CityMarquee } from "@/components/landing/Marquee";
+import { cityAr, cityEn } from "@/lib/cities";
 
 export const dynamic = "force-dynamic";
 
 async function counts() {
   try {
     const hospitals = await prisma.hospital.findMany({ where: { isActive: true }, select: { city: true } });
-    return { hospitals: hospitals.length, cities: new Set(hospitals.map((h) => h.city)).size };
+    const list = [...new Set(hospitals.map((h) => h.city))];
+    return { hospitals: hospitals.length, cities: list.length, list };
   } catch {
     return null;
   }
 }
 
 export default async function Home() {
-  const { t } = await getT();
+  const { t, lang } = await getT();
   const c = await counts();
 
+  const stepIcons = [CloudUpload, Link2, QrCode, MonitorCheck];
   const steps = [
     [t("الرفع", "Upload"), t("أخصائي الأشعة يرفع الصور والتقرير ويضغط «حفظ وتأكيد».", "The radiologist uploads the images and report and presses “Save & confirm”.")],
     [t("الربط", "Link"), t("عون يحفظ الأشعة ويربطها تلقائياً بملف المريض.", "Aoun stores the study and links it to the patient’s file automatically.")],
@@ -68,11 +73,18 @@ export default async function Home() {
   return (
     <div className="overflow-x-clip">
       {/* ── Hero */}
-      <section className="relative border-b border-line/70 bg-white">
-        <div className="mx-auto grid max-w-6xl items-center gap-14 px-4 pb-20 pt-12 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:pb-28 lg:pt-20">
+      <ScrollProgress />
+      <section className="relative overflow-hidden border-b border-line/70 bg-white">
+        <svg aria-hidden viewBox="0 0 1600 200" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 -bottom-6 h-36 w-full opacity-70">
+          <path d="M0 120 H520 l30 0 l18 -60 l26 120 l22 -100 l16 40 H900 l24 0 l14 -40 l20 80 l16 -40 H1600" fill="none" stroke="#CDE8EB" strokeWidth="3" />
+          <path d="M0 120 H520 l30 0 l18 -60 l26 120 l22 -100 l16 40 H900 l24 0 l14 -40 l20 80 l16 -40 H1600" fill="none" stroke="#087F8C" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="1600" className="[animation:ecg_5s_ease-in-out_infinite]" />
+        </svg>
+        <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-14 px-4 pb-20 pt-12 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:pb-28 lg:pt-20">
           <div className="max-w-xl">
-            <h1 className="animate-rise font-display text-[40px] font-semibold leading-[1.15] tracking-tight sm:text-[56px]">
-              {t("أشعتك الطبية معك أينما كنت", "Your medical imaging, wherever you are")}
+            <h1 className="font-display text-[40px] font-semibold leading-[1.15] tracking-tight sm:text-[58px]">
+              {t("أشعتك الطبية معك أينما كنت", "Your medical imaging, wherever you are").split(" ").map((w, i) => (
+                <span key={i} className="inline-block [animation:wordIn_.8s_cubic-bezier(.16,1,.3,1)_both]" style={{ animationDelay: `${i * 110}ms` }}>{w}&nbsp;</span>
+              ))}
             </h1>
             <p className="mt-6 max-w-[52ch] animate-rise text-lg leading-[1.8] text-navy-500" style={{ animationDelay: "120ms" }}>
               {t(
@@ -87,7 +99,7 @@ export default async function Home() {
           </div>
 
           <div className="relative mx-auto w-full max-w-[560px] animate-rise lg:mx-0" style={{ animationDelay: "200ms" }}>
-            <HeroNetwork />
+            <Tilt><HeroNetwork /></Tilt>
           </div>
         </div>
       </section>
@@ -116,9 +128,11 @@ export default async function Home() {
             {steps.map(([title, body], i) => (
               <li key={title} className="relative">
                 <Reveal delay={200 + i * 180} className="flex gap-4 md:block">
-                  <span className="relative z-10 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-teal font-display text-sm font-semibold text-white shadow-[0_0_0_6px_#fff]">{i + 1}</span>
+                  <span className="step-pop relative z-10 grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-teal text-white shadow-[0_0_0_6px_#fff,0_10px_24px_-10px_rgba(8,127,140,.8)]">
+                    {(() => { const I = stepIcons[i]; return <I className="h-5 w-5" />; })()}
+                  </span>
                   <div className="md:mt-5">
-                    <div className="font-display text-lg font-semibold">{title}</div>
+                    <div className="font-display text-lg font-semibold"><span className="me-2 text-teal-300">{i + 1}</span>{title}</div>
                     <p className="mt-1.5 max-w-[34ch] text-[15px] leading-relaxed text-navy-500">{body}</p>
                   </div>
                 </Reveal>
@@ -144,7 +158,7 @@ export default async function Home() {
                 ))}
               </ul>
             </Reveal>
-            <Reveal from="zoom" delay={150} className={i % 2 ? "lg:order-1" : ""}>{r.media}</Reveal>
+            <Reveal from="zoom" delay={150} className={i % 2 ? "lg:order-1" : ""}><Tilt max={6}>{r.media}</Tilt></Reveal>
           </div>
         ))}
       </section>
@@ -167,6 +181,7 @@ export default async function Home() {
               </Reveal>
             </div>
           )}
+          {c && <CityMarquee cities={c.list.map((x) => (lang === "ar" ? cityAr(x) : cityEn(x)))} />}
           <Reveal delay={300}>
             <div className="mt-12 flex flex-col justify-center gap-3 sm:flex-row">
               <Link href="/login" className="btn-primary btn-lg"><UserRound className="h-5 w-5" />{t("دخول المريض", "Patient sign-in")}</Link>
