@@ -20,6 +20,7 @@ export async function ScanPanel({ compact = false, className = "" }: { compact?:
       <div className={`relative grid place-items-center bg-black ${compact ? "px-6 py-6" : "px-8 py-8"}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/hero-scan.png" alt={t("مقطع أشعة مقطعية للبطن", "Axial CT slice of the abdomen")} className="relative z-0 w-full max-w-[420px] select-none" draggable={false} />
+        <span className="absolute bottom-2 end-3 z-20 text-[10px] text-navy-400" dir="ltr">Radiopaedia.org</span>
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-10 h-1/3 animate-sweep bg-gradient-to-b from-transparent via-pulse/15 to-transparent">
           <div className="absolute inset-x-0 bottom-0 h-px bg-pulse/70" />
         </div>

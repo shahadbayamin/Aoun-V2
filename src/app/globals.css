@@ -8,6 +8,13 @@
   :focus-visible { outline: 2px solid #087F8C; outline-offset: 2px; border-radius: 6px; }
   h1, h2, h3 { @apply font-display text-navy; letter-spacing: -0.01em; text-wrap: balance; }
   ::selection { background: #CDE8EB; }
+  [dir="rtl"] { --line-origin: right; } [dir="ltr"] { --line-origin: left; }
+  .reveal { transition-property: opacity, transform; transition-duration: .8s; transition-timing-function: cubic-bezier(.16,1,.3,1); }
+  .reveal:not([data-shown]) { opacity: 0; }
+  .reveal[data-reveal="up"]:not([data-shown]) { transform: translateY(36px); }
+  .reveal[data-reveal="zoom"]:not([data-shown]) { transform: scale(.94) translateY(24px); }
+  [dir="rtl"] .reveal[data-reveal="start"]:not([data-shown]), [dir="ltr"] .reveal[data-reveal="end"]:not([data-shown]) { transform: translateX(48px); }
+  [dir="ltr"] .reveal[data-reveal="start"]:not([data-shown]), [dir="rtl"] .reveal[data-reveal="end"]:not([data-shown]) { transform: translateX(-48px); }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   [dir="rtl"] .ltr-nums { direction: ltr; unicode-bidi: isolate; }
 }
