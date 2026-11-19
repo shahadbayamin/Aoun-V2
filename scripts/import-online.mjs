@@ -17,6 +17,10 @@ function askUrl() {
   }
 }
 
+function tell(text) {
+  try { execFileSync("osascript", ["-e", `display dialog "${text}" with title "عون Aoun" buttons {"OK"} default button 1 with icon caution`]); } catch {}
+}
+
 function note(text) {
   try { execFileSync("osascript", ["-e", `display notification "${text}" with title "عون Aoun"`]); } catch {}
 }
@@ -29,8 +33,18 @@ export function shouldImport(DATA) {
 }
 
 export async function importOnline({ DATA, localUrl, log }) {
-  const url = process.env.AOUN_IMPORT_URL || askUrl();
-  if (!/^postgres(ql)?:\/\//.test(url)) { log("online import skipped (no postgres:// link given)"); return null; }
+  let url = process.env.AOUN_IMPORT_URL || "";
+  for (let tries = 0; !url && tries < 3; tries++) {
+    const got = askUrl();
+    if (!got) { log("online import: dialog cancelled or closed"); return null; }
+    const clean = got.replace(/^["'\s]+|["'\s]+$/g, "").replace(/^[A-Z_]+=/, "").replace(/^["']|["']$/g, "");
+    if (/^postgres(ql)?:\/\//.test(clean)) { url = clean; break; }
+    log("online import: wrong link type given:", clean.slice(0, 14).replace(/[^a-z+:/]/gi, "") + "…");
+    tell(/^prisma/.test(clean)
+      ? "هذا رابط PRISMA_DATABASE_URL. نحتاج DATABASE_URL أو POSTGRES_URL (يبدأ بـ postgres://)."
+      : "الرابط لازم يبدأ بـ postgres:// — انسخي DATABASE_URL أو POSTGRES_URL من Vercel.");
+  }
+  if (!url) return null;
   const { default: pg } = await import("pg");
   const src = new pg.Client({ connectionString: url, ssl: { rejectUnauthorized: false }, connectionTimeoutMillis: 20000 });
   const dst = new pg.Client({ connectionString: localUrl });
