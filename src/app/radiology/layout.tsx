@@ -16,7 +16,7 @@ export default async function L({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen">
       <TopBar label={hosp} portal="RADIOLOGY" tone="teal" user={s.user.professional ? (lang === "ar" ? s.user.professional.fullNameAr : s.user.professional.fullNameEn) : s.user.displayName} />
       <HospitalNav />
-      <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         {ctx.verified ? children : <Alert tone="teal" title={t("الحساب غير مخوّل", "Account not authorized")}>{ctx.reasons.join(", ")}</Alert>}
       </main>
     </div>

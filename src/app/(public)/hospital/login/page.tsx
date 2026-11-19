@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { getT } from "@/lib/i18n";
+import { AuthShell } from "@/components/AuthShell";
 import { HospitalLogin } from "./form";
 
 export const metadata = { title: "Hospital login" };
@@ -11,12 +12,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ n
   const { t } = await getT();
   const hospitals = await prisma.hospital.findMany({ where: { isActive: true }, orderBy: { nameAr: "asc" }, select: { code: true, nameAr: true, nameEn: true, city: true } });
   return (
-    <div className="flex flex-1 items-center justify-center px-4 py-10">
-      <div className="card card-pad w-full max-w-md">
-        <h1 className="text-2xl font-bold">{t("دخول المستشفى", "Hospital login")}</h1>
-        <p className="mt-1 text-sm text-navy-400">{t("للممارسين الصحيين المعتمدين.", "For authorized healthcare professionals.")}</p>
-        <HospitalLogin next={next} hospitals={hospitals} />
-      </div>
-    </div>
+    <AuthShell
+      title={t("دخول المستشفى", "Hospital sign-in")}
+      subtitle={t("للممارسين الصحيين المعتمدين. اختر مدينتك ومستشفاك ثم سجّل الدخول.", "For authorised healthcare professionals. Choose your city and hospital, then sign in.")}
+      aside={t("من حساب واحد ترفع أشعة مستشفاك، وتفتح ملف أي مريض بمسح بطاقته لترى أشعته من المستشفيات الأخرى.", "One account lets you upload your hospital’s imaging and open any patient’s file by scanning their card to see imaging from other hospitals.")}
+    >
+      <HospitalLogin next={next} hospitals={hospitals} />
+    </AuthShell>
   );
 }

@@ -62,7 +62,7 @@ export function FileViewer({ files, urlFor }: { files: ViewerFile[]; urlFor: str
         </span>
         <span className="inline-flex items-center gap-3">
           <span className="ltr-nums">{f.format} · {sizeStr(f.sizeBytes)}</span>
-          <a className="inline-flex items-center gap-1 font-semibold text-medblue underline" href={url + (url.includes("?") ? "&" : "?") + "download=1"}>
+          <a className="inline-flex items-center gap-1 font-semibold text-teal-700 underline" href={url + (url.includes("?") ? "&" : "?") + "download=1"}>
             <Download className="h-3.5 w-3.5" />
             {t("تنزيل", "Download")}
           </a>

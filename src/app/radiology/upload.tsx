@@ -120,11 +120,11 @@ export function UploadForm({ grantId, patientName }: { grantId?: string; patient
         <div>
           <span className="label">3. {t("ملفات الأشعة (يمكن اختيار أكثر من صورة)", "Imaging files (you can choose several images)")}</span>
           <label
-            className={clsx("flex cursor-pointer items-center gap-4 rounded-2xl border-2 border-dashed px-4 py-5 transition", files.length ? "border-teal-200 bg-teal-50/50" : "border-medblue-100 bg-medblue-50/40 hover:border-medblue", locked && "pointer-events-none opacity-70")}
+            className={clsx("flex cursor-pointer items-center gap-4 rounded-2xl border-2 border-dashed px-4 py-5 transition", files.length ? "border-teal-200 bg-teal-50/50" : "border-line bg-canvas hover:border-teal-300 hover:bg-teal-50/40", locked && "pointer-events-none opacity-70")}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => { e.preventDefault(); if (!locked) addFiles(e.dataTransfer.files); }}
           >
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-white text-medblue shadow-sm">{files.length ? <Plus className="h-6 w-6" /> : <CloudUpload className="h-6 w-6" />}</span>
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-white text-teal shadow-sm ring-1 ring-line">{files.length ? <Plus className="h-6 w-6" /> : <CloudUpload className="h-6 w-6" />}</span>
             <span className="min-w-0">
               <span className="block font-semibold">{files.length ? t("إضافة صور أخرى", "Add more images") : t("اختر ملفاً أو أكثر", "Choose one or more files")}</span>
               <span className="block text-xs text-navy-400" dir="ltr">DICOM · JPG · PNG · MP4</span>
@@ -152,7 +152,7 @@ export function UploadForm({ grantId, patientName }: { grantId?: string; patient
         </div>
         {err && <div className="rounded-xl bg-emergency-50 px-3 py-2 text-sm text-emergency-700" role="alert">{err}</div>}
         {phase === "idle" ? (
-          <button className="btn-primary btn-lg w-full text-lg" data-testid="save-confirm"><CheckCircle2 className="h-5 w-5" />حفظ وتأكيد</button>
+          <button className="btn-primary btn-lg w-full text-lg" data-testid="save-confirm"><CheckCircle2 className="h-5 w-5" />{t("حفظ وتأكيد", "Save & confirm")}</button>
         ) : phase === "done" || phase === "error" ? (
           <button type="button" className="btn-secondary btn-lg w-full" onClick={reset}><RotateCcw className="h-5 w-5" />{t("رفع أشعة جديدة", "Upload another scan")}</button>
         ) : (

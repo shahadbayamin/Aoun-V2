@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getT } from "@/lib/i18n";
 import { getSession } from "@/lib/auth";
+import { AuthShell } from "@/components/AuthShell";
 import { LoginForm } from "./form";
 
 export const metadata = { title: "Patient login" };
@@ -9,12 +10,12 @@ export default async function Page() {
   if (await getSession("PATIENT")) redirect("/patient");
   const { t } = await getT();
   return (
-    <div className="flex flex-1 items-center justify-center px-4 py-10">
-      <div className="card card-pad w-full max-w-md">
-        <h1 className="text-2xl font-bold">{t("دخول المريض", "Patient login")}</h1>
-        <p className="mt-1 text-sm text-navy-400">{t("رقم الهوية أو الإقامة، ورقم الجوال، ثم رمز التحقق.", "National ID or Iqama, mobile number, then the verification code.")}</p>
-        <LoginForm />
-      </div>
-    </div>
+    <AuthShell
+      title={t("دخول المريض", "Patient sign-in")}
+      subtitle={t("أدخل رقم الهوية أو الإقامة ورقم جوالك، وسنرسل لك رمز تحقق.", "Enter your national ID or Iqama and your mobile number, and we’ll send you a verification code.")}
+      aside={t("بعد الدخول تجد بطاقتك الطبية، وكل أشعتك من كل المستشفيات، ورمز الطوارئ الذي تعرضه على الطبيب.", "After signing in you’ll find your medical card, all your imaging from every hospital, and the emergency code you show the doctor.")}
+    >
+      <LoginForm />
+    </AuthShell>
   );
 }

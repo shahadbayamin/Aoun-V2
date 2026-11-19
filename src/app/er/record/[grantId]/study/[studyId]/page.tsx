@@ -19,7 +19,7 @@ export default async function Viewer({ params }: { params: Promise<{ grantId: st
   const Back = lang === "ar" ? ArrowRight : ArrowLeft;
   return (
     <>
-      <Link href={`/er/record/${grantId}`} className="mb-3 inline-flex items-center gap-1 text-sm text-medblue"><Back className="h-4 w-4" />{t("العودة للسجل", "Back to record")}</Link>
+      <Link href={`/er/record/${grantId}`} className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-teal-700 hover:text-teal-800"><Back className="h-4 w-4" />{t("العودة للسجل", "Back to record")}</Link>
       <PageHeader title={`${label(MODALITY, st.modality, lang)}${st.bodyRegion !== "-" ? ` — ${st.bodyRegion}` : ""}`} subtitle={`${lang === "ar" ? st.sourceHospital.nameAr : st.sourceHospital.nameEn} · ${fmtDate(st.examDate, lang)}`} badge={<Badge tone="green">{t("مزامنة تلقائية", "Auto-synced")}</Badge>} />
       <div className="grid gap-5 lg:grid-cols-3">
         <Card className="lg:col-span-2" title={t("عارض الأشعة الطبية", "Medical imaging viewer")}>

@@ -42,7 +42,7 @@ export function LoginForm() {
   };
 
   return (
-    <form className="mt-6 space-y-4" onSubmit={(e) => { e.preventDefault(); if (ch) verify(); else send(); }}>
+    <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); if (ch) verify(); else send(); }}>
       <div>
         <label className="label" htmlFor="nid">{t("رقم الهوية / الإقامة", "National ID / Iqama")}</label>
         <input id="nid" className="input ltr-nums" inputMode="numeric" maxLength={10} value={nid} onChange={(e) => { setNid(onlyDigits(e.target.value)); setCh(null); }} placeholder="1XXXXXXXXX" required />

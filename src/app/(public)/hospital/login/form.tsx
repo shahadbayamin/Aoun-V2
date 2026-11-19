@@ -132,7 +132,7 @@ export function HospitalLogin({ hospitals, next }: { hospitals: H[]; next?: stri
 
   return (
     <form
-      className="mt-6 space-y-4"
+      className="space-y-5"
       onSubmit={async (e) => {
         e.preventDefault();
         if (!code) return setErr(t("اختر المستشفى أولاً", "Choose your hospital first"));
