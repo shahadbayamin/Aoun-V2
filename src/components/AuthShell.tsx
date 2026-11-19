@@ -1,4 +1,4 @@
-import { ScanPanel } from "./ScanPanel";
+import { HeroNetwork } from "./landing/HeroNetwork";
 
 /** Sign-in layout: the form on one side, the imaging panel on the other (large screens). */
 export async function AuthShell({ title, subtitle, aside, children }: { title: string; subtitle: string; aside: string; children: React.ReactNode }) {
@@ -10,7 +10,7 @@ export async function AuthShell({ title, subtitle, aside, children }: { title: s
         <div className="card mt-8 p-6 sm:p-7">{children}</div>
       </div>
       <div className="hidden lg:block">
-        <ScanPanel compact className="ms-auto max-w-[480px]" />
+        <HeroNetwork className="ms-auto max-w-[480px]" />
         <p className="ms-auto mt-5 max-w-[480px] text-sm leading-relaxed text-navy-400">{aside}</p>
       </div>
     </div>

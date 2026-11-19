@@ -1,10 +1,9 @@
 import Link from "next/link";
-import QRCode from "qrcode";
 import { Building2, Check, UserRound } from "lucide-react";
 import { getT } from "@/lib/i18n";
 import { prisma } from "@/lib/db";
-import { ScanPanel } from "@/components/ScanPanel";
-import { LogoMark } from "@/components/Logo";
+import { HeroNetwork } from "@/components/landing/HeroNetwork";
+import { PhoneMock, ScanMock, UploadMock } from "@/components/landing/Mocks";
 import { CountUp, DrawLine, Reveal } from "@/components/Reveal";
 
 export const dynamic = "force-dynamic";
@@ -18,36 +17,9 @@ async function counts() {
   }
 }
 
-function BrowserFrame({ src, alt }: { src: string; alt: string }) {
-  return (
-    <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-lift">
-      <div className="flex items-center gap-1.5 border-b border-line bg-canvas px-4 py-2.5" dir="ltr">
-        <span className="h-2.5 w-2.5 rounded-full bg-slate-300" /><span className="h-2.5 w-2.5 rounded-full bg-slate-300" /><span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
-        <span className="mx-auto rounded-md bg-white px-10 py-0.5 text-[11px] text-navy-300 ring-1 ring-line">aoun</span>
-      </div>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={alt} loading="lazy" className="block w-full" />
-    </div>
-  );
-}
-
-function PhoneFrame({ src, alt }: { src: string; alt: string }) {
-  return (
-    <div className="mx-auto w-[260px] rounded-[44px] border-[10px] border-navy bg-navy shadow-lift sm:w-[290px]">
-      <div className="relative h-[520px] overflow-hidden rounded-[34px] bg-white sm:h-[580px]">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={src} alt={alt} loading="lazy" className="block w-full" />
-        <div className="absolute left-1/2 top-2 h-5 w-24 -translate-x-1/2 rounded-full bg-navy" />
-      </div>
-    </div>
-  );
-}
-
 export default async function Home() {
-  const { t, lang } = await getT();
+  const { t } = await getT();
   const c = await counts();
-  const qr = await QRCode.toString("https://aoun.sa/c/card", { type: "svg", margin: 0, color: { dark: "#0E2A33", light: "#0000" } });
-  const shot = (name: string) => `/showcase/${name}-${lang}.webp`;
 
   const steps = [
     [t("الرفع", "Upload"), t("أخصائي الأشعة يرفع الصور والتقرير ويضغط «حفظ وتأكيد».", "The radiologist uploads the images and report and presses “Save & confirm”.")],
@@ -67,7 +39,7 @@ export default async function Home() {
         t("رمز طوارئ تعرضه على أي طبيب", "An emergency code to show any doctor"),
         t("حفظ البطاقة في Apple Wallet أو Google Wallet", "Save the card to Apple Wallet or Google Wallet"),
       ],
-      media: <PhoneFrame src={shot("patient")} alt={t("بطاقة المريض الطبية", "The patient’s medical card")} />,
+      media: <PhoneMock />,
     },
     {
       who: t("لقسم الأشعة", "For radiology"),
@@ -78,7 +50,7 @@ export default async function Home() {
         t("ضغطة «حفظ وتأكيد» تحفظ الأشعة وترسلها تلقائياً", "One “Save & confirm” stores and sends the study"),
         t("حالة المزامنة تظهر لحظة بلحظة", "Sync status updates live"),
       ],
-      media: <BrowserFrame src={shot("upload")} alt={t("صفحة رفع الأشعة", "The imaging upload page")} />,
+      media: <UploadMock />,
     },
     {
       who: t("للطبيب", "For doctors"),
@@ -89,7 +61,7 @@ export default async function Home() {
         t("البطاقة الطبية والأشعة والتقارير في صفحة واحدة", "Medical card, imaging and reports on one page"),
         t("عارض أشعة ومساعد ذكي يلخّص آخر بيانات المريض", "An imaging viewer and an assistant that summarises the latest data"),
       ],
-      media: <BrowserFrame src={shot("record")} alt={t("ملف المريض عند الطبيب", "The patient file as the doctor sees it")} />,
+      media: <ScanMock />,
     },
   ];
 
@@ -114,17 +86,8 @@ export default async function Home() {
             </div>
           </div>
 
-          <div className="relative mx-auto w-full max-w-[540px] animate-rise lg:mx-0" style={{ animationDelay: "200ms" }}>
-            <ScanPanel />
-            <div className="absolute -bottom-12 start-[-8px] w-[168px] animate-float rounded-[26px] border-[6px] border-navy bg-white p-3 shadow-lift sm:start-[-36px] sm:w-[190px]">
-              <div className="rounded-xl bg-teal px-3 py-2.5 text-white">
-                <div className="flex items-center gap-1.5"><LogoMark size={16} inverted /><span className="font-display text-[11px] font-medium">{t("بطاقة طوارئ", "Emergency card")}</span></div>
-                <div className="mt-1.5 truncate font-display text-sm font-semibold">{t("سارة القحطاني", "Sara Al-Qahtani")}</div>
-                <div className="text-[10px] text-teal-100"><span dir="ltr">A+</span>{t("، حساسية البنسلين", ", penicillin allergy")}</div>
-              </div>
-              <div className="mx-auto mt-3 w-[104px] sm:w-[118px]" aria-hidden dangerouslySetInnerHTML={{ __html: qr }} />
-              <div className="mt-2 text-center text-[10px] text-navy-400">{t("صالح 5 دقائق", "Valid 5 minutes")}</div>
-            </div>
+          <div className="relative mx-auto w-full max-w-[560px] animate-rise lg:mx-0" style={{ animationDelay: "200ms" }}>
+            <HeroNetwork />
           </div>
         </div>
       </section>
