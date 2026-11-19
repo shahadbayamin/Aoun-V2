@@ -186,15 +186,35 @@ if (usesEmbedded) {
     run([bin("tsx/dist/cli.mjs"), "prisma/seed.ts"], "demo seed");
     fs.writeFileSync(haveFile, want);
   }
+  // Hospitals directory across Saudi Arabia (added once; safe to re-run).
+  const hospMark = path.join(DATA, "hospitals-ksa-v3");
+  if (!fs.existsSync(hospMark) || !seeded) {
+    run([bin("tsx/dist/cli.mjs"), "prisma/add-hospitals.ts"], "hospitals directory");
+    fs.writeFileSync(hospMark, new Date().toISOString());
+  }
 }
 
 // 4) Build (only if no build is present)
-if (!fs.existsSync(path.join(ROOT, ".next", "BUILD_ID"))) {
+// Rebuild when the source code is newer than the last build (so edits show up after Stop Aoun → Aoun).
+function newestMtime(dir) {
+  let t = 0;
+  if (!fs.existsSync(dir)) return t;
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    t = Math.max(t, e.isDirectory() ? newestMtime(p) : fs.statSync(p).mtimeMs);
+  }
+  return t;
+}
+const buildIdFile = path.join(ROOT, ".next", "BUILD_ID");
+const srcChanged = fs.existsSync(buildIdFile) &&
+  Math.max(newestMtime(path.join(ROOT, "src")), newestMtime(path.join(ROOT, "public"))) > fs.statSync(buildIdFile).mtimeMs;
+if (srcChanged) log("source changed since the last build — rebuilding");
+if (!fs.existsSync(buildIdFile) || srcChanged) {
   notify("تجهيز الموقع (مرة واحدة فقط)… / Building the site (one time)…");
   run([bin("next/dist/bin/next"), "build"], "next build");
 }
 
-// Remember which build is running (lets Aoun.app restart automatically after an update)
+// Remember which build is running (lets Taree.app restart automatically after an update)
 try { fs.writeFileSync(path.join(DATA, "running-build"), fs.readFileSync(path.join(ROOT, ".next", "BUILD_ID"), "utf8").trim()); } catch {}
 
 // 5) Start the website

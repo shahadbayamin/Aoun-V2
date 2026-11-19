@@ -11,7 +11,7 @@ import { ApiError } from "../errors";
 import { pacsUrlPrefix } from "../hospital-system/pacs";
 
 /**
- * Aoun central platform — inbound imaging study ingestion.
+ * Taree central platform — inbound imaging study ingestion.
  * Called by POST /api/integrations/imaging-studies after the hospital's signature is verified.
  */
 
@@ -71,7 +71,7 @@ async function matchPatient(hospitalId: string, p: StudyPayload["patient"]) {
     where: { idType_identifierHash_scope: { idType: p.idType, identifierHash: idHash, scope: "GLOBAL" } },
     include: { patient: true },
   });
-  if (!mapping) return { patientId: null, reason: "NO_VERIFIED_IDENTITY: identifier not registered in Aoun" };
+  if (!mapping) return { patientId: null, reason: "NO_VERIFIED_IDENTITY: identifier not registered in Taree" };
   if (!mapping.verified) return { patientId: null, reason: "UNVERIFIED_IDENTITY: identity mapping is not verified" };
   const dob = mapping.patient.dateOfBirth.toISOString().slice(0, 10);
   if (dob !== p.dateOfBirth) return { patientId: null, reason: "DEMOGRAPHIC_MISMATCH: date of birth does not match verified identity" };
@@ -258,22 +258,4 @@ export async function ingestStudy(hospital: Hospital, eventId: string, raw: unkn
     }
     throw e;
   }
-}
-
-/**
- * Apply a corrected report to the study already linked in the patient's Aoun record.
- * The original author and finalization time are kept; amendedAt records when it was corrected.
- * Returns null when the study has not reached Aoun yet (the corrected text then travels with the sync).
- */
-export async function amendLinkedReport(hospitalId: string, studyInstanceUid: string, text: string, author: string) {
-  const study = await prisma.imagingStudy.findUnique({
-    where: { sourceHospitalId_sourceStudyUid: { sourceHospitalId: hospitalId, sourceStudyUid: studyInstanceUid } },
-    include: { report: true },
-  });
-  if (!study) return null;
-  const now = new Date();
-  const report = study.report
-    ? await prisma.radiologyReport.update({ where: { id: study.report.id }, data: { text, amendedAt: now } })
-    : await prisma.radiologyReport.create({ data: { studyId: study.id, text, author, finalizedAt: now } });
-  return { study, report };
 }

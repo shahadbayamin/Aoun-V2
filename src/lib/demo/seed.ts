@@ -8,6 +8,7 @@ import { env } from "../env";
 import { storage } from "../storage";
 import { MIME } from "../files";
 import { hospitalIdHash } from "../hospital-system/ris";
+import { addKsaHospitals } from "./hospitals-ksa";
 
 /**
  * FICTIONAL DEMONSTRATION DATA ONLY.
@@ -70,6 +71,7 @@ export async function seedDemo(prisma: PrismaClient, log: (m: string) => void = 
       },
     });
   }
+  await addKsaHospitals(prisma);
   log("hospitals");
 
   // ── Dev identity provider + patients

@@ -11,7 +11,7 @@ import { kickJob } from "../sync/engine";
 /**
  * Simulated hospital Radiology Information System (RIS).
  * This module only touches the hospital-local tables (HospitalPatientIndex, SourceStudy, SourceFile)
- * and enqueues outbound SyncJobs. It never writes to Aoun's unified record directly.
+ * and enqueues outbound SyncJobs. It never writes to Taree's unified record directly.
  */
 
 export const hospitalIdHash = (hospitalId: string, nationalId: string) =>
@@ -37,11 +37,11 @@ export async function findOrRegisterHospitalPatient(hospitalId: string, national
 }
 
 /**
- * National ID of a Aoun patient, recovered from a hospital's own (encrypted) patient index —
+ * National ID of a Taree patient, recovered from a hospital's own (encrypted) patient index —
  * used when a doctor adds imaging straight from a scanned card, so they don't retype the ID.
- * Aoun itself never stores the raw ID; we match each hospital entry by its keyed hash.
+ * Taree itself never stores the raw ID; we match each hospital entry by its keyed hash.
  */
-export async function nationalIdForAounPatient(patientId: string) {
+export async function nationalIdForTareePatient(patientId: string) {
   const maps = await prisma.identityMapping.findMany({ where: { patientId, scope: "GLOBAL" }, select: { identifierHash: true } });
   const want = new Set(maps.map((m) => m.identifierHash));
   if (!want.size) return null;
@@ -174,7 +174,7 @@ export async function approveStudy(hospitalId: string, sourceStudyId: string, ac
     await tx.syncEvent.createMany({
       data: [
         { jobId: job.id, hospitalId, type: "STUDY_APPROVED", message: "Study approved and finalized in hospital RIS" },
-        { jobId: job.id, hospitalId, type: "JOB_CREATED", message: "Outbound synchronization job queued for Aoun" },
+        { jobId: job.id, hospitalId, type: "JOB_CREATED", message: "Outbound synchronization job queued for Taree" },
       ],
     });
     const updated = await tx.sourceStudy.findUniqueOrThrow({ where: { id: sourceStudyId } });
@@ -190,17 +190,4 @@ export async function approveStudy(hospitalId: string, sourceStudyId: string, ac
   });
   kickJob(job.id);
   return { study: updated, job, alreadyApproved: false };
-}
-
-/**
- * Correct the report of a study this radiologist already uploaded («تعديل التقرير»).
- * Only the report text changes — the images stay locked. Returns the updated hospital record.
- */
-export async function amendSourceReport(hospitalId: string, sourceStudyId: string, userId: string, reportText: string) {
-  const study = await prisma.sourceStudy.findFirst({ where: { id: sourceStudyId, hospitalId } });
-  if (!study) throw notFound("Study not found");
-  if (study.radiologistUserId !== userId) throw new ApiError(403, "NOT_REPORT_AUTHOR", "يمكن لكاتب التقرير فقط تعديله / Only the report's author can edit it");
-  const text = reportText.trim();
-  if (text.length < 10) throw badRequest("اكتب تقريراً مختصراً (10 أحرف على الأقل)");
-  return prisma.sourceStudy.update({ where: { id: study.id }, data: { reportText: text } });
 }
