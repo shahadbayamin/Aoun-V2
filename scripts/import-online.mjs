@@ -1,0 +1,92 @@
+// One-time import of the ONLINE Aoun database (Vercel / Prisma Postgres) into this local copy.
+// Asked for by creating the file .taree-data/import-online. The person pastes the database link
+// into a macOS dialog themselves; the link is used once and is not saved anywhere.
+import fs from "node:fs";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+
+const KEYS = ["STORAGE_ENCRYPTION_KEY", "SECRETS_ENCRYPTION_KEY", "IDENTITY_PEPPER"];
+
+function askUrl() {
+  const msg = "استيراد آخر البيانات من الموقع أونلاين\\n\\nالصقي رابط قاعدة البيانات من Vercel (DATABASE_URL أو POSTGRES_URL — يبدأ بـ postgres://)\\n\\nPaste the online database URL (postgres://…)";
+  try {
+    const out = execFileSync("osascript", ["-e", `display dialog "${msg}" default answer "" with hidden answer buttons {"إلغاء / Cancel", "استيراد / Import"} default button 2 with title "عون Aoun"`, "-e", "text returned of result"], { encoding: "utf8" });
+    return out.trim();
+  } catch {
+    return "";
+  }
+}
+
+function note(text) {
+  try { execFileSync("osascript", ["-e", `display notification "${text}" with title "عون Aoun"`]); } catch {}
+}
+
+export function shouldImport(DATA) {
+  const req = path.join(DATA, "import-online"), done = path.join(DATA, "imported-online");
+  if (!fs.existsSync(req)) return false;
+  if (!fs.existsSync(done)) return true;
+  return fs.statSync(req).mtimeMs > fs.statSync(done).mtimeMs;
+}
+
+export async function importOnline({ DATA, localUrl, log }) {
+  const url = process.env.AOUN_IMPORT_URL || askUrl();
+  if (!/^postgres(ql)?:\/\//.test(url)) { log("online import skipped (no postgres:// link given)"); return null; }
+  const { default: pg } = await import("pg");
+  const src = new pg.Client({ connectionString: url, ssl: { rejectUnauthorized: false }, connectionTimeoutMillis: 20000 });
+  const dst = new pg.Client({ connectionString: localUrl });
+  await src.connect();
+  await dst.connect();
+  note("جارٍ استيراد البيانات من الموقع… / Importing online data…");
+  const q = (n) => `"${n.replace(/"/g, '""')}"`;
+  const listTables = async (c) => (await c.query(`SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' AND left(table_name,1) <> '_'`)).rows.map((r) => r.table_name);
+  const listCols = async (c, t) => (await c.query(`SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name=$1 ORDER BY ordinal_position`, [t])).rows.map((r) => r.column_name);
+  const remote = new Set(await listTables(src));
+  const tables = (await listTables(dst)).filter((t) => remote.has(t));
+  try {
+    await dst.query("BEGIN");
+    await dst.query("SET LOCAL session_replication_role = replica");
+    await dst.query(`TRUNCATE ${tables.map(q).join(", ")} CASCADE`);
+    for (const t of tables) {
+      const rc = new Set(await listCols(src, t));
+      const cols = (await listCols(dst, t)).filter((c) => rc.has(c));
+      const total = (await src.query(`SELECT count(*)::int AS n FROM ${q(t)}`)).rows[0].n;
+      const batch = t === "StoredObject" ? 4 : 300;
+      for (let off = 0; off < total; off += batch) {
+        const { rows } = await src.query(`SELECT ${cols.map(q).join(", ")} FROM ${q(t)} ORDER BY ctid LIMIT ${batch} OFFSET ${off}`);
+        if (!rows.length) break;
+        const vals = [], ph = [];
+        rows.forEach((r, i) => {
+          ph.push(`(${cols.map((_, j) => `$${i * cols.length + j + 1}`).join(", ")})`);
+          for (const c of cols) { const v = r[c]; vals.push(v !== null && typeof v === "object" && !(v instanceof Date) && !Buffer.isBuffer(v) && !Array.isArray(v) ? JSON.stringify(v) : v); }
+        });
+        await dst.query(`INSERT INTO ${q(t)} (${cols.map(q).join(", ")}) VALUES ${ph.join(", ")}`, vals);
+      }
+      log(`imported ${t}: ${total}`);
+    }
+    await dst.query("COMMIT");
+  } catch (e) {
+    await dst.query("ROLLBACK").catch(() => {});
+    await src.end().catch(() => {}); await dst.end().catch(() => {});
+    throw e;
+  }
+  // The online keys are needed to read the imported files and IDs.
+  const secrets = (await src.query(`SELECT name, value FROM "AppSecret"`).catch(() => ({ rows: [] }))).rows;
+  await src.end(); await dst.end();
+  const env = { STORAGE_DRIVER: "db" };
+  for (const s of secrets) if (KEYS.includes(s.name)) env[s.name] = s.value;
+  fs.writeFileSync(path.join(DATA, "online.env"), Object.entries(env).map(([k, v]) => `${k}="${v}"`).join("\n") + "\n", { mode: 0o600 });
+  fs.writeFileSync(path.join(DATA, "imported-online"), new Date().toISOString());
+  for (const m of ["hospitals-ksa-v1", "hospitals-ksa-v2", "hospitals-ksa-v3"]) { try { fs.rmSync(path.join(DATA, m), { force: true }); } catch {} }
+  note("تم استيراد البيانات ✓ / Online data imported ✓");
+  return env;
+}
+
+/** Overrides from a previous import (keys that match the imported data). */
+export function loadOnlineEnv(DATA) {
+  const f = path.join(DATA, "online.env");
+  if (!fs.existsSync(f)) return;
+  for (const line of fs.readFileSync(f, "utf8").split("\n")) {
+    const m = line.match(/^([A-Z_]+)="?(.*?)"?$/);
+    if (m) process.env[m[1]] = m[2];
+  }
+}

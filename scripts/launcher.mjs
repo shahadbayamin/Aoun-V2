@@ -92,6 +92,9 @@ for (const line of fs.readFileSync(envPath, "utf8").split("\n")) {
   const m = line.match(/^([A-Z0-9_]+)="?(.*?)"?$/);
   if (m && !(m[1] in process.env)) process.env[m[1]] = m[2];
 }
+// Keys from an imported online database (if any) take priority over .env.
+const onlineImport = await import("./import-online.mjs");
+onlineImport.loadOnlineEnv(DATA);
 const usesEmbedded = (process.env.DATABASE_URL || "").includes(`:${PG_PORT}/`);
 
 // 1b) Regenerate the database client when the schema changed in an update
@@ -167,6 +170,16 @@ if (usesEmbedded) {
         fs.writeFileSync(mark, new Date().toISOString());
         log("renamed demo data to Aoun");
       } catch (e) { log("rename step skipped:", e?.message || e); }
+    }
+  }
+  // Optional: bring in the latest data from the online site (asked for by .taree-data/import-online).
+  if (onlineImport.shouldImport(DATA)) {
+    try {
+      const env = await onlineImport.importOnline({ DATA, localUrl: process.env.DATABASE_URL, log });
+      if (env) Object.assign(process.env, env);
+    } catch (e) {
+      log("online import failed:", e?.message || e);
+      try { (await import("node:child_process")).execFileSync("osascript", ["-e", `display dialog "تعذّر استيراد البيانات من الموقع. / Online import failed.\n\n${String(e?.message || e).replace(/["\\]/g, "").slice(0, 300)}" with title "عون Aoun" buttons {"OK"} default button 1`]); } catch {}
     }
   }
   let seeded = false;
