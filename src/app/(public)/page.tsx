@@ -5,7 +5,8 @@ import { prisma } from "@/lib/db";
 import { HeroNetwork } from "@/components/landing/HeroNetwork";
 import { PhoneMock, ScanMock, UploadMock } from "@/components/landing/Mocks";
 import { CountUp, DrawLine, Reveal } from "@/components/Reveal";
-import { ScrollProgress, Tilt } from "@/components/landing/Motion";
+import { ScrollProgress, ScrollText, Tilt } from "@/components/landing/Motion";
+import { Blobs, Particles } from "@/components/landing/Ambient";
 import { CityMarquee } from "@/components/landing/Marquee";
 import { cityAr, cityEn } from "@/lib/cities";
 
@@ -75,6 +76,7 @@ export default async function Home() {
       {/* ── Hero */}
       <ScrollProgress />
       <section className="relative overflow-hidden border-b border-line/70 bg-white">
+        <Particles count={18} tone="bg-teal/15" />
         <svg aria-hidden viewBox="0 0 1600 200" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 -bottom-6 h-36 w-full opacity-70">
           <path d="M0 120 H520 l30 0 l18 -60 l26 120 l22 -100 l16 40 H900 l24 0 l14 -40 l20 80 l16 -40 H1600" fill="none" stroke="#CDE8EB" strokeWidth="3" />
           <path d="M0 120 H520 l30 0 l18 -60 l26 120 l22 -100 l16 40 H900 l24 0 l14 -40 l20 80 l16 -40 H1600" fill="none" stroke="#087F8C" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="1600" className="[animation:ecg_5s_ease-in-out_infinite]" />
@@ -93,7 +95,7 @@ export default async function Home() {
               )}
             </p>
             <div className="mt-9 flex animate-rise flex-col gap-3 sm:flex-row" style={{ animationDelay: "240ms" }}>
-              <Link href="/login" className="btn-primary btn-lg"><UserRound className="h-5 w-5" />{t("دخول المريض", "Patient sign-in")}</Link>
+              <Link href="/login" className="btn-primary btn-lg btn-shine"><UserRound className="h-5 w-5" />{t("دخول المريض", "Patient sign-in")}</Link>
               <Link href="/hospital/login" className="btn-secondary btn-lg"><Building2 className="h-5 w-5" />{t("دخول المستشفى", "Hospital sign-in")}</Link>
             </div>
           </div>
@@ -104,17 +106,14 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* ── The problem, in one sentence */}
-      <section className="mx-auto max-w-4xl px-4 py-24 text-center sm:px-6">
-        <Reveal>
-          <p className="font-display text-2xl font-medium leading-[1.7] text-navy sm:text-[32px]">
-            {t("عندما ينتقل المريض إلى مستشفى آخر، كثيراً ما تُعاد أشعته من البداية: وقت أطول، وتكلفة أعلى، وإشعاع إضافي.",
-               "When a patient moves to another hospital, their imaging is often repeated from scratch: more time, more cost, more radiation.")}
-          </p>
-        </Reveal>
-        <Reveal delay={150}>
-          <p className="mt-6 font-display text-2xl font-semibold text-teal-700 sm:text-[32px]">{t("عون يجعل الأشعة تنتقل مع المريض.", "Aoun makes imaging travel with the patient.")}</p>
-        </Reveal>
+      {/* ── The problem, in one sentence: words light up while scrolling */}
+      <section className="relative mx-auto max-w-4xl px-4 py-28 text-center sm:px-6">
+        <ScrollText
+          className="font-display text-2xl font-medium leading-[1.8] text-navy sm:text-[34px]"
+          text={t("عندما ينتقل المريض إلى مستشفى آخر، كثيراً ما تُعاد أشعته من البداية: وقت أطول، وتكلفة أعلى، وإشعاع إضافي. عون يجعل الأشعة تنتقل مع المريض.",
+                  "When a patient moves to another hospital, their imaging is often repeated from scratch: more time, more cost, more radiation. Aoun makes imaging travel with the patient.")}
+          accent={t("عون يجعل الأشعة تنتقل مع المريض.", "Aoun makes imaging travel with the patient.")}
+        />
       </section>
 
       {/* ── How it works */}
@@ -158,14 +157,16 @@ export default async function Home() {
                 ))}
               </ul>
             </Reveal>
-            <Reveal from="zoom" delay={150} className={i % 2 ? "lg:order-1" : ""}><Tilt max={6}>{r.media}</Tilt></Reveal>
+            <Reveal from="zoom" delay={150} className={`relative isolate ${i % 2 ? "lg:order-1" : ""}`}><Blobs /><Tilt max={6}>{r.media}</Tilt></Reveal>
           </div>
         ))}
       </section>
 
       {/* ── Reach + call to action */}
-      <section className="bg-film text-white">
-        <div className="mx-auto max-w-6xl px-4 py-24 text-center sm:px-6">
+      <section className="relative overflow-hidden bg-film text-white">
+        <div aria-hidden className="absolute inset-0 opacity-60 [background:linear-gradient(120deg,#0B1E24,#0E3B42,#0B1E24,#10474F,#0B1E24)] [background-size:300%_300%] [animation:aurora_16s_ease-in-out_infinite]" />
+        <Particles count={30} tone="bg-pulse/25" />
+        <div className="relative mx-auto max-w-6xl px-4 py-24 text-center sm:px-6">
           <Reveal>
             <h2 className="mx-auto max-w-2xl font-display text-3xl font-semibold leading-snug text-white sm:text-4xl">{t("شبكة واحدة تجمع مستشفيات المملكة", "One network for hospitals across the Kingdom")}</h2>
           </Reveal>

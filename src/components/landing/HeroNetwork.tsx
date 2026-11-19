@@ -1,6 +1,7 @@
 import { Building2, ScanLine, Smartphone, Stethoscope, FileScan, Hospital } from "lucide-react";
 import { getT } from "@/lib/i18n";
 import { LogoMark } from "../Logo";
+import { Particles } from "./Ambient";
 
 const W = 520, H = 440, C = { x: 260, y: 220 };
 
@@ -31,6 +32,7 @@ export async function HeroNetwork({ className = "" }: { className?: string }) {
       {/* soft moving glow + dotted grid */}
       <div aria-hidden className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(65,211,207,.16),transparent_60%)] [animation:glow_7s_ease-in-out_infinite]" />
       <div aria-hidden className="absolute inset-0 opacity-[.18] [background-image:radial-gradient(rgba(255,255,255,.5)_1px,transparent_1px)] [background-size:22px_22px]" />
+      <Particles count={22} tone="bg-pulse/30" />
       <div className="relative" style={{ aspectRatio: `${W}/${H}` }} dir="ltr">
         <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 h-full w-full" aria-hidden>
           {nodes.map((n, i) => (
@@ -47,6 +49,18 @@ export async function HeroNetwork({ className = "" }: { className?: string }) {
           ))}
         </svg>
 
+        {/* orbit rings around the centre */}
+        <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 h-full w-full" aria-hidden>
+          <g style={{ transformOrigin: `${C.x}px ${C.y}px`, animation: "spin 22s linear infinite" }}>
+            <circle cx={C.x} cy={C.y} r="92" fill="none" stroke="#41D3CF" strokeOpacity=".35" strokeWidth="1.5" strokeDasharray="3 9" />
+            <circle cx={C.x + 92} cy={C.y} r="5" fill="#41D3CF" />
+          </g>
+          <g style={{ transformOrigin: `${C.x}px ${C.y}px`, animation: "spin 34s linear infinite reverse" }}>
+            <circle cx={C.x} cy={C.y} r="132" fill="none" stroke="#41D3CF" strokeOpacity=".18" strokeWidth="1" />
+            <circle cx={C.x} cy={C.y - 132} r="3.5" fill="#9CD3D9" />
+            <circle cx={C.x - 114} cy={C.y + 66} r="3" fill="#9CD3D9" />
+          </g>
+        </svg>
         {/* centre: Aoun */}
         <div className="absolute" style={{ left: `${(C.x / W) * 100}%`, top: `${(C.y / H) * 100}%`, transform: "translate(-50%,-50%)" }}>
           <span aria-hidden className="absolute inset-0 rounded-[28px] bg-pulse/30 [animation:ring_2.8s_cubic-bezier(.2,.6,.3,1)_infinite]" />

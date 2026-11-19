@@ -42,3 +42,32 @@ export function Tilt({ children, max = 7, className = "" }: { children: React.Re
     </div>
   );
 }
+
+/** Text whose words light up one by one as the section scrolls through the viewport. */
+export function ScrollText({ text, className = "", accent }: { text: string; className?: string; accent?: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const words = Array.from(el.querySelectorAll<HTMLSpanElement>("[data-w]"));
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { words.forEach((w) => (w.style.opacity = "1")); return; }
+    const on = () => {
+      const r = el.getBoundingClientRect();
+      const p = Math.min(1, Math.max(0, (innerHeight * 0.85 - r.top) / (r.height + innerHeight * 0.35)));
+      const lit = p * words.length;
+      words.forEach((w, i) => { w.style.opacity = String(0.15 + 0.85 * Math.min(1, Math.max(0, lit - i))); });
+    };
+    on();
+    addEventListener("scroll", on, { passive: true });
+    return () => removeEventListener("scroll", on);
+  }, [text]);
+  const words = text.split(" ");
+  const accFrom = accent ? words.length - accent.split(" ").length : words.length;
+  return (
+    <p ref={ref} className={className}>
+      {words.map((w, i) => (
+        <span key={i} data-w className={`transition-opacity duration-200 ${i >= accFrom ? "font-semibold text-teal-700" : ""}`} style={{ opacity: 0.15 }}>{w} </span>
+      ))}
+    </p>
+  );
+}
