@@ -3,18 +3,21 @@
 APP="$(cd "$(dirname "$0")/../.." && pwd)"
 ROOT="$(dirname "$APP")"
 TITLE="عون Aoun"
-mkdir -p "$ROOT/logs"; LOG="$ROOT/logs/aoun.log"
+mkdir -p "$ROOT/logs" 2>>/tmp/aoun-diag.txt; LOG="$ROOT/logs/aoun.log"
+if ! ( : >>"$LOG" ) 2>>/tmp/aoun-diag.txt; then echo "cannot write $LOG (user $(id -un))" >>/tmp/aoun-diag.txt; LOG="/tmp/aoun-launch.log"; fi
 exec >>"$LOG" 2>&1
+echo "diag: $(tail -3 /tmp/aoun-diag.txt 2>/dev/null)"
 echo "==== $(date) launching from $ROOT"
 
 say_note() { osascript -e "display notification \"$1\" with title \"$TITLE\"" >/dev/null 2>&1 || true; }
 fail() {
-  osascript -e "display dialog \"$1\" & return & return & \"Log: $LOG\" with title \"$TITLE\" buttons {\"OK\"} default button 1 with icon stop" >/dev/null 2>&1
+  DETAIL="$( (tail -6 /tmp/aoun-diag.txt 2>/dev/null; tail -12 "$LOG" 2>/dev/null) | cut -c1-160 | tr -d '"\\' | tr '\n' ' ' | tail -c 700)"
+  osascript -e "display dialog \"$1\" & return & return & \"Log: $LOG\" & return & return & \"$DETAIL\" with title \"$TITLE\" buttons {\"OK\"} default button 1 with icon stop" >/dev/null 2>&1
   exit 1
 }
 
 case "$APP" in
-  */AppTranslocation/*) fail "انقل مجلد عون بالكامل إلى سطح المكتب أو المستندات ثم افتح التطبيق مرة أخرى. / Move the whole Aoun folder to Desktop or Documents, then open the app again." ;;
+  */AppTranslocation/*) fail "انقل مجلد عون بالكامل إلى سطح المكتب أو المستندات ثم افتح التطبيق مرة أخرى. / Move the whole Taree folder to Desktop or Documents, then open the app again." ;;
 esac
 [ -f "$ROOT/package.json" ] || fail "لم يتم العثور على ملفات المشروع بجانب التطبيق. / Project files not found next to the app."
 
@@ -40,7 +43,7 @@ cd "$ROOT" || fail "Cannot open $ROOT"
 
 # ---- Dependencies (first run, or after an update) ----
 if [ ! -f node_modules/.taree-installed ] || [ package-lock.json -nt node_modules/.taree-installed ]; then
-  osascript -e "display dialog \"الإعداد الأول قد يستغرق بضع دقائق. سيفتح عون في المتصفح تلقائياً عند الانتهاء.\" & return & return & \"First-time setup can take a few minutes. Aoun will open in your browser automatically when ready.\" with title \"$TITLE\" buttons {\"OK\"} default button 1 giving up after 15" >/dev/null 2>&1 &
+  osascript -e "display dialog \"الإعداد الأول قد يستغرق بضع دقائق. سيفتح عون في المتصفح تلقائياً عند الانتهاء.\" & return & return & \"First-time setup can take a few minutes. Taree will open in your browser automatically when ready.\" with title \"$TITLE\" buttons {\"OK\"} default button 1 giving up after 15" >/dev/null 2>&1 &
   npm ci --no-audit --no-fund || fail "تعذّر تثبيت المكونات — تحقق من الإنترنت. / Installing components failed — check your internet connection."
   "$NODE" node_modules/prisma/build/index.js generate || fail "Prisma generate failed"
   touch node_modules/.taree-installed
@@ -49,6 +52,16 @@ fi
 # ---- If an older VERSION of Aoun is still running from this folder, stop it so the update takes effect ----
 PIDF="$ROOT/.taree-data/taree.pid"
 if [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null; then
+  # Still starting up (building / preparing data)? Never interrupt it — just wait, then open the browser.
+  if ! curl -s -o /dev/null --max-time 2 http://localhost:3000/; then
+    echo "Aoun is still starting (pid $(cat "$PIDF")) — waiting instead of restarting"
+    say_note "عون قيد التشغيل… سيفتح خلال لحظات / Aoun is starting…"
+    for i in $(seq 1 900); do
+      kill -0 "$(cat "$PIDF" 2>/dev/null)" 2>/dev/null || break
+      if curl -s -o /dev/null --max-time 2 http://localhost:3000/; then open "http://localhost:3000/"; exit 0; fi
+      sleep 1
+    done
+  fi
   if [ "$(cat "$ROOT/.taree-data/running-build" 2>/dev/null)" != "$(cat "$ROOT/.next/BUILD_ID" 2>/dev/null)" ]; then
     echo "stopping previous version (pid $(cat "$PIDF"))"
     kill -TERM "$(cat "$PIDF")" 2>/dev/null
