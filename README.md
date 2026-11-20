@@ -1,8 +1,19 @@
-# عون · Aoun
+# عون · Aoun V2
 
-**Medical imaging that follows the patient, wherever they are treated.**
+**Your scans, wherever you go.**
 
-Aoun is a web platform that lets hospitals share medical imaging securely. When a patient arrives at a different hospital, the doctor scans the patient's card and immediately sees the imaging, reports and key medical information from other hospitals. There is no need to repeat a scan or wait for files.
+**🌐 Live: https://aoun-v2-rthk.vercel.app** — Arabic & English, works on any phone or computer.
+
+Aoun links hospitals so a patient's X-rays, CT and MRI follow them. When a patient arrives at a different hospital, the doctor scans the patient's card and immediately sees the imaging, reports and key medical information from other hospitals — no repeated scans, no waiting for files.
+
+### New in V2
+- 🏥 **200 hospitals across Saudi Arabia** — doctors pick their city first, then their hospital, with fast search that tolerates typos (Arabic and English).
+- 👩‍⚕️ **A doctor account for every hospital**, e.g. `fahad@alshifa.med`.
+- 💊 **Smart medication scanner** — photograph several medicine boxes in one go (or one photo with several boxes). Aoun reads each medicine's name and the pharmacist's hand-drawn lines ( | · || · ||| or one slash ) and suggests how many times a day. The patient reviews everything, then saves all medicines with one button.
+- ✨ **Tidier AI assistant** — the summary is laid out in clear rows: latest imaging, report, blood type, chronic diseases, allergies, medications.
+- ✏️ **Report corrections** — the radiologist can correct a report after upload; the correction reaches the patient's record.
+- 🎨 **Redesigned website** with motion: a live heartbeat line, an animated hospital network and centred sign-in pages.
+- 🗂️ **Users page** to view and edit patients and doctors (`/manage` online, or the local database app).
 
 > All patients, hospitals and doctors in this project are fictional and for demonstration only. The imaging is either synthetic or public, anonymised teaching material.
 >
@@ -30,31 +41,36 @@ A patient's imaging (X-ray, CT, MRI) stays inside the hospital that produced it.
 - QR code that changes every 5 minutes, plus a 6-character code for manual entry
 - Card that can be saved to **Apple Wallet** and **Google Wallet**
 - Medications entered by name, by category, or by photo of the box, with optional dosing times
+- **Smart medication scanner:** scan many boxes at once; names and pharmacist marks are read automatically and confirmed by the patient before saving
 - Full imaging history and a "Latest" view
 - AI assistant that summarizes recent activity and searches the patient's own files
 
 **For hospitals**
-- Both hospitals can upload and view imaging
+- 200 hospitals across Saudi Arabia, chosen by city with smart search
+- Every hospital can upload and view imaging
 - Several images in a single upload, with a thumbnail strip viewer
 - Supports DICOM, images, video (MRI cine) and PDF reports
 - After scanning a card, the doctor works in one place with three tabs: card, add imaging, view imaging
+- Radiologists can correct a report after upload
 - Every access is recorded and visible to the patient
 
 ## Live demo
 
-**🌐 https://aoun-eight.vercel.app** — open it on any phone or computer.
+**🌐 https://aoun-v2-rthk.vercel.app** — open it on any phone or computer.
 
 | Role | Sign-in |
 |---|---|
 | Patient | National ID `1098765432` · Mobile `0500000001` · Code `123456` |
-| Doctor, Al Amal Hospital | `huda@alamal.med` · Password `Aoun@2026` |
-| Doctor, Al Shifa Hospital | `fahad@alshifa.med` · Password `Aoun@2026` |
+| Doctor, Al Amal Hospital (Riyadh) | `huda@alamal.med` · Password `Aoun@2026` |
+| Doctor, Al Shifa Hospital (Riyadh) | `fahad@alshifa.med` · Password `Aoun@2026` |
+| Any other hospital | Choose the city and hospital — each has its own doctor account · Password `Aoun@2026` |
 
 **Suggested walkthrough**
 1. Sign in as the patient on a phone and open the medical card (QR).
 2. On another device, sign in as a doctor and choose «فتح ملف المريض عن طريق مسح البطاقة».
 3. Scan the QR code: the patient's file opens with the imaging and report.
 4. From the **Add imaging** tab, upload a new image. It appears instantly in the patient's history.
+5. Back on the patient's card, tap **«مسح الأدوية»** (Scan medicines) and photograph a few medicine boxes.
 
 ## Security and privacy
 
@@ -73,6 +89,7 @@ A patient's imaging (X-ray, CT, MRI) stays inside the hospital that produced it.
 | Web app | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS (Arabic RTL + English) |
 | Data | PostgreSQL with Prisma ORM |
 | Imaging | Built-in viewer for DICOM, images, video and PDF |
+| Medication scanner | Tesseract OCR (Arabic + English) and image analysis with sharp; uses Claude vision when an API key is set |
 | Hosting | Vercel + Prisma Postgres |
 | Quality | 30 end-to-end acceptance tests (Vitest) against the real HTTP API |
 
@@ -96,6 +113,8 @@ A patient's imaging (X-ray, CT, MRI) stays inside the hospital that produced it.
 | Access control and audit | `src/lib/access.ts`, `src/lib/access-flow.ts`, `src/lib/audit.ts` |
 | Encrypted storage | `src/lib/storage.ts` |
 | Patient / hospital portals | `src/app/patient`, `src/app/radiology`, `src/app/er` |
+| Medication scanner | `src/lib/med-vision.ts`, `src/app/patient/med-scanner.tsx` |
+| Hospitals and doctor accounts | `src/lib/demo/hospitals-ksa.ts`, `src/lib/demo/doctors-ksa.ts` |
 | Acceptance tests | `tests/acceptance.test.ts` |
 
 ## Run it
@@ -103,7 +122,8 @@ A patient's imaging (X-ray, CT, MRI) stays inside the hospital that produced it.
 **Online (Vercel)**
 1. Import this repository in Vercel. Next.js is detected automatically.
 2. In the project, open **Storage** and add a **Prisma Postgres** database (Neon also works).
-3. Deploy. The build applies the database migrations, generates the encryption keys and loads the demo data automatically. No manual configuration is needed.
+3. Deploy. The build applies the database migrations, generates the encryption keys and loads the demo data (200 hospitals and their doctor accounts) automatically. No manual configuration is needed.
+4. Optional: add `ANTHROPIC_API_KEY` in **Environment Variables** for more accurate medication scanning (logos, handwriting).
 
 **Locally (developers)**
 ```bash
