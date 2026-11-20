@@ -11,6 +11,7 @@ import { WalletButtons } from "./wallet-buttons";
 import { HealthEditor } from "./health-editor";
 import { ContactEditor } from "./contact-editor";
 import { MedsEditor } from "./meds-editor";
+import { MedScanner } from "./med-scanner";
 import { MedList } from "@/components/MedList";
 import { Assistant } from "@/components/Assistant";
 import { ImagingHistory, LatestPanel } from "@/components/PatientPanels";
@@ -81,6 +82,7 @@ export default async function Card({ searchParams }: { searchParams: Promise<{ t
         <div className="flex flex-wrap gap-2 px-6 pb-5">
           <HealthEditor conditions={p.conditions.filter((c) => c.source === "SELF_REPORTED").map((c) => c.name)} allergies={p.allergies.filter((a) => a.source === "SELF_REPORTED").map((a) => a.substance)} />
           <MedsEditor takes={p.profile?.takesMedications ?? null} meds={p.medications.map((m) => ({ id: m.id, name: m.name ?? "", category: m.category ?? "", hasPhoto: !!m.photoKey, frequency: m.frequency ?? "" }))} />
+          <MedScanner existing={p.medications.map((m) => m.name ?? "").filter(Boolean)} />
           <ContactEditor name={p.profile?.emergencyContactName ?? ""} phone={p.profile?.emergencyContactPhone ?? ""} relation={p.profile?.emergencyContactRel ?? ""} />
         </div>
       </section>

@@ -318,6 +318,8 @@ model Medication {
   category   String? // e.g. "أدوية الضغط"
   photoKey   String? // optional photo of the medicine (encrypted object storage)
   photoMime  String?
+  photoHash  String? // SHA-256 of the photo — stops the same photo being saved twice
+  scanBatchId String? // set when saved from the batch scanner (one id per confirmed scan session)
   dose       String?
   frequency  String?
   highRisk   Boolean    @default(false)
@@ -326,6 +328,9 @@ model Medication {
   hospitalId String?
   createdAt  DateTime   @default(now())
   updatedAt  DateTime   @updatedAt
+
+  @@index([patientId, photoHash])
+  @@index([patientId, scanBatchId])
 }
 
 model Surgery {

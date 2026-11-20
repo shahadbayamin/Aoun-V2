@@ -5,6 +5,7 @@ import { clsx } from "clsx";
 import { Camera, ImagePlus, Keyboard, Pill, Plus, Trash2, X } from "lucide-react";
 import { Spinner } from "@/components/client";
 import { useT } from "@/components/lang";
+import { MedScanner } from "./med-scanner";
 import { MED_CATEGORIES, MED_TIMES, MED_TIMING, composeFrequency, parseFrequency } from "@/lib/health-options";
 
 type Existing = { id: string; name: string; category: string; hasPhoto: boolean; frequency?: string };
@@ -76,6 +77,7 @@ export function MedsEditor({ takes, meds }: { takes: boolean | null; meds: Exist
               </div>
               {yes && (
                 <div className="space-y-3">
+                  <MedScanner variant="banner" existing={meds.map((m) => m.name).filter(Boolean)} onSaved={() => setOpen(false)} />
                   <p className="text-sm text-navy-400">{t("أضف كل دواء بطريقة من طريقتين: اكتب الاسم (أو اختر الفئة إذا ما تعرف الاسم)، أو صوّر علبة الدواء.", "Add each medicine one of two ways: type the name (or pick the category if you don't know it), or take a photo of the box.")}</p>
                   {rows.map((r, i) => (
                     <div key={i} className="rounded-2xl border border-slate-200 p-3" data-testid="med-row">

@@ -6,6 +6,7 @@ import { patientCtx } from "@/lib/portal-ctx";
 import { audit } from "@/lib/audit";
 import { storage } from "@/lib/storage";
 import { badRequest } from "@/lib/errors";
+import { sniffImage } from "@/lib/image-sniff";
 
 /**
  * "هل تأخذ أدوية؟" — the patient answers yes / no and lists each medicine in one of two ways:
@@ -21,14 +22,6 @@ const Item = z.object({
 });
 const Body = z.object({ takes: z.boolean(), items: z.array(Item).max(30) });
 const MAX_PHOTO = 10 * 1024 * 1024;
-
-function sniffImage(b: Buffer): string | null {
-  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
-  if (b.length > 8 && b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return "image/png";
-  if (b.length > 12 && b.subarray(0, 4).toString("latin1") === "RIFF" && b.subarray(8, 12).toString("latin1") === "WEBP") return "image/webp";
-  if (b.length > 12 && b.subarray(4, 8).toString("latin1") === "ftyp" && /^(heic|heix|mif1|heis)$/.test(b.subarray(8, 12).toString("latin1"))) return "image/heic";
-  return null;
-}
 
 export const PUT = route(async (req) => {
   const { patient, actor } = await patientCtx();
@@ -47,11 +40,11 @@ export const PUT = route(async (req) => {
   const b = parsed.data;
 
   const existing = await prisma.medication.findMany({ where: { patientId: patient.id } });
-  const items: { name: string | null; category: string | null; frequency: string | null; photoKey: string | null; photoMime: string | null }[] = [];
+  const items: { name: string | null; category: string | null; frequency: string | null; photoKey: string | null; photoMime: string | null; photoHash: string | null }[] = [];
   const newKeys: string[] = [];
   if (b.takes) {
     for (const [i, it] of b.items.entries()) {
-      let photoKey: string | null = null, photoMime: string | null = null;
+      let photoKey: string | null = null, photoMime: string | null = null, photoHash: string | null = null;
       if (it.photo === "new" && form) {
         const f = form.get(`photo_${i}`);
         if (f instanceof File && f.size > 0) {
@@ -63,13 +56,14 @@ export const PUT = route(async (req) => {
           await storage.put(photoKey, buf);
           newKeys.push(photoKey);
           photoMime = mime;
+          photoHash = crypto.createHash("sha256").update(buf).digest("hex");
         }
       } else if (it.photo?.startsWith("keep:")) {
         const old = existing.find((m) => m.id === it.photo!.slice(5) && m.photoKey);
-        if (old) { photoKey = old.photoKey; photoMime = old.photoMime; }
+        if (old) { photoKey = old.photoKey; photoMime = old.photoMime; photoHash = old.photoHash; }
       }
       const name = it.name || null, category = it.category || null;
-      if (name || category || photoKey) items.push({ name, category, frequency: it.frequency || null, photoKey, photoMime });
+      if (name || category || photoKey) items.push({ name, category, frequency: it.frequency || null, photoKey, photoMime, photoHash });
     }
     if (items.length === 0) throw badRequest("أضف دواءً واحداً على الأقل (الاسم أو الفئة أو صورة) / Add at least one medicine (name, category or photo)");
   }
