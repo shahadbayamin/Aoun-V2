@@ -156,6 +156,11 @@ if (usesEmbedded) {
     await client.query(fs.readFileSync(path.join(dir, m, "migration.sql"), "utf8"));
     await client.query(`INSERT INTO "_taree_migrations"(name) VALUES ($1)`, [m]);
   }
+  // Keep id counters ahead of existing rows (needed after copying data in from elsewhere).
+  try { await client.query(String.raw`DO $$ DECLARE r record; BEGIN
+FOR r IN SELECT c.relname AS seq, t.relname AS tbl, a.attname AS col FROM pg_class c JOIN pg_depend d ON d.objid=c.oid AND d.deptype IN ('a','i') JOIN pg_class t ON t.oid=d.refobjid JOIN pg_attribute a ON a.attrelid=t.oid AND a.attnum=d.refobjsubid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE c.relkind='S' AND n.nspname='public' LOOP
+EXECUTE format('SELECT setval(%L, COALESCE((SELECT MAX(%I) FROM %I), 0) + 1, false)', quote_ident(r.seq), r.col, r.tbl);
+END LOOP; END $$;`); } catch (e) { log("sequence check skipped:", e?.message || e); }
   // One-time rename Taree → Aoun (عون) for an existing database: demo password, admin e-mail, welcome text.
   {
     const mark = path.join(DATA, "renamed-aoun");
