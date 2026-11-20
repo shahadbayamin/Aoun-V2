@@ -77,7 +77,7 @@ export default async function Home() {
       <ScrollProgress />
       <section className="relative overflow-hidden border-b border-line/70 bg-white">
         <Particles count={18} tone="bg-teal/15" />
-        <svg aria-hidden viewBox="0 0 1600 200" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 -bottom-6 h-36 w-full opacity-70">
+        <svg aria-hidden viewBox="0 0 1600 200" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-3 h-28 w-full opacity-70">
           <path d="M0 120 H520 l30 0 l18 -60 l26 120 l22 -100 l16 40 H900 l24 0 l14 -40 l20 80 l16 -40 H1600" fill="none" stroke="#CDE8EB" strokeWidth="3" />
           <path d="M0 120 H520 l30 0 l18 -60 l26 120 l22 -100 l16 40 H900 l24 0 l14 -40 l20 80 l16 -40 H1600" fill="none" stroke="#087F8C" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="1600" className="[animation:ecg_5s_ease-in-out_infinite]" />
         </svg>
