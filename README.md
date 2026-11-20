@@ -4,6 +4,15 @@
 
 **🌐 Live: https://aoun-v2-rthk.vercel.app** — Arabic & English, works on any phone or computer.
 
+![Next.js](https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white)
+![React](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Prisma-4169E1?logo=postgresql&logoColor=white)
+![Vercel](https://img.shields.io/badge/Deployed_on-Vercel-000000?logo=vercel&logoColor=white)
+![Languages](https://img.shields.io/badge/UI-Arabic_%7C_English-0E7C86)
+
+<p align="center"><img src="docs/screenshots/home-en.png" alt="Aoun home page" width="900"></p>
+
 Aoun links hospitals so a patient's X-rays, CT and MRI follow them. When a patient arrives at a different hospital, the doctor scans the patient's card and immediately sees the imaging, reports and key medical information from other hospitals — no repeated scans, no waiting for files.
 
 ### New in V2
@@ -20,6 +29,16 @@ Aoun links hospitals so a patient's X-rays, CT and MRI follow them. When a patie
 > Sample imaging and report text used in the live demo come from cases on [Radiopaedia.org](https://radiopaedia.org), shared under the Creative Commons [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/) licence and used here for non-commercial demonstration.
 
 ---
+
+## Screenshots
+
+| Patient medical card | Smart medication scanner |
+|---|---|
+| <img src="docs/screenshots/patient-card.png" alt="Patient medical card with emergency QR code"> | <img src="docs/screenshots/medication-scanner.png" alt="Medication scanner review screen"> |
+| **Doctor view after scanning the card** | **Hospital sign-in: city, then hospital** |
+| <img src="docs/screenshots/doctor-record.png" alt="Doctor view of the patient record"> | <img src="docs/screenshots/hospital-signin.png" alt="Hospital sign-in with city and hospital search"> |
+| **AI assistant summary** | **On the phone** |
+| <img src="docs/screenshots/assistant.png" alt="AI assistant summary"> | <p align="center"><img src="docs/screenshots/mobile-card.png" alt="Medical card on a phone" width="260"></p> |
 
 ## The problem
 

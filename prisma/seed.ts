@@ -7,7 +7,7 @@ const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: proc
 
 seedDemo(prisma, (m) => console.log("  ✓", m))
   .then(() => {
-    console.log("\nTaree demo data seeded (FICTIONAL). Password for every demo account:", DEMO_PASSWORD);
+    console.log("\nAoun demo data seeded (FICTIONAL). Password for every demo account:", DEMO_PASSWORD);
     console.log("  Patients (login with national ID):", Object.values(DEMO.patients).filter((p) => p.account).map((p) => p.nationalId).join(", "));
     console.log("  Staff:", Object.values(DEMO.staff).map((s) => s.email).join(", "));
   })
