@@ -1,5 +1,6 @@
 import path from "node:path";
 import sharp from "sharp";
+import { ARABIC, BRANDS, GENERICS } from "./med-names";
 
 /**
  * Medication photo analysis for the batch scanner.
@@ -53,7 +54,7 @@ async function cropJpeg(img: Buffer, box: [number, number, number, number]) {
 }
 
 const clamp01 = (n: unknown, d = 0) => (typeof n === "number" && Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : d);
-const STRENGTH = /(\d+(?:[.,]\d+)?\s?(?:mg|mcg|µg|g|ml|iu|%|ملغ|مجم|ملجم|مغ|ملل))(?:\s?\/\s?\d+(?:[.,]\d+)?\s?(?:mg|ml|g))?/i;
+const STRENGTH = /((?:\d+(?:[.,]\d+)?\s?\/\s?)?\d+(?:[.,]\d+)?\s?(?:mg|mcg|µg|g|ml|iu|%|ملغ|مجم|ملجم|مغ|ملل)(?:\s?\/\s?\d+(?:[.,]\d+)?\s?(?:mg|ml|g))?)/i;
 
 // ───────────────────────────── AI engine ─────────────────────────────
 
@@ -166,13 +167,24 @@ async function findPackages(img: Buffer): Promise<[number, number, number, numbe
   for (let y = 0; y < H; y++) { border.push(px(0, y), px(W - 1, y)); }
   const med = [0, 1, 2].map((c) => border.map((p) => p[c]).sort((a, b) => a - b)[Math.floor(border.length / 2)]);
   const spread = border.map((p) => Math.hypot(p[0] - med[0], p[1] - med[1], p[2] - med[2])).sort((a, b) => a - b)[Math.floor(border.length * 0.8)];
-  if (spread > 45) return [[0, 0, 1, 1]]; // busy background → treat the photo as one package
-  const T = Math.max(38, spread * 2.2);
   let mask = new Uint8Array(W * H);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const p = px(x, y); mask[y * W + x] = Math.hypot(p[0] - med[0], p[1] - med[1], p[2] - med[2]) > T ? 1 : 0; }
-  // close small gaps (dilate ×2, erode ×2)
+  // Patterned background (rug, tablecloth…): fall back to colourfulness — printed boxes are far more
+  // saturated than most surfaces.
+  const busy = spread > 45;
+  if (busy) {
+    const chroma = (p: number[]) => Math.max(p[0], p[1], p[2]) - Math.min(p[0], p[1], p[2]);
+    const bc = border.map(chroma).sort((a, b) => a - b)[Math.floor(border.length * 0.9)];
+    const T = Math.max(55, bc + 30);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) mask[y * W + x] = chroma(px(x, y)) > T ? 1 : 0;
+  } else {
+    const T = Math.max(38, spread * 2.2);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const p = px(x, y); mask[y * W + x] = Math.hypot(p[0] - med[0], p[1] - med[1], p[2] - med[2]) > T ? 1 : 0; }
+  }
+  // close gaps (dilate, then erode)
   const morph = (m: Uint8Array, dil: boolean) => { const o = new Uint8Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let v = dil ? 0 : 1; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; const s = xx < 0 || yy < 0 || xx >= W || yy >= H ? 0 : m[yy * W + xx]; if (dil ? s : !s) v = dil ? 1 : 0; } o[y * W + x] = v; } return o; };
-  mask = morph(morph(mask, true), true); mask = morph(morph(mask, false), false);
+  const k = busy ? 4 : 2;
+  for (let i = 0; i < k; i++) mask = morph(mask, true);
+  for (let i = 0; i < k; i++) mask = morph(mask, false);
   const seen = new Uint8Array(W * H);
   const boxes: [number, number, number, number, number][] = [];
   for (let s = 0; s < W * H; s++) {
@@ -185,38 +197,103 @@ async function findPackages(img: Buffer): Promise<[number, number, number, numbe
       for (const j of [i - 1, i + 1, i - W, i + W]) if (j >= 0 && j < W * H && mask[j] && !seen[j] && Math.abs((j % W) - x) <= 1) { seen[j] = 1; st.push(j); }
     }
     const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
-    if (n > W * H * 0.03 && n / (bw * bh) > 0.45) boxes.push([x0 / W, y0 / H, bw / W, bh / H, n]);
+    if (n > W * H * 0.03 && n / (bw * bh) > (busy ? 0.3 : 0.45)) boxes.push([x0 / W, y0 / H, bw / W, bh / H, n]);
   }
   if (boxes.length === 1 && boxes[0][2] * boxes[0][3] < 0.85) return [[boxes[0][0], boxes[0][1], boxes[0][2], boxes[0][3]]];
   if (boxes.length < 2) return [[0, 0, 1, 1]];
   return boxes.sort((a, b) => a[1] - b[1] || a[0] - b[0]).slice(0, 12).map(([x, y, w, h]) => [x, y, w, h]);
 }
 
-const NOISE = new Set(("tablet tablets tab tabs capsule capsules caps film coated film-coated oral use for only keep store below above temperature batch lot exp mfg mfd date made in saudi arabia ksa pharmaceutical pharmaceuticals pharma industries industry company co ltd llc manufactured by under licence license from each contains contain rx prescription medicine medicinal product read leaflet package insert children reach out of sight dosage dose see sachets syrup suspension solution injection cream ointment drops ml mg mcg g iu " +
-  "أقراص اقراص قرص كبسولات كبسولة مغلفة مغلف بالفيلم للاستعمال الاستعمال عن طريق الفم يحفظ يحفظ بعيدا عن متناول الأطفال الاطفال درجة حرارة رقم التشغيلة تاريخ الانتهاء الإنتاج الانتاج صنع في المملكة العربية السعودية شركة مصنع للصناعات الدوائية دواء يحتوي كل شراب معلق محلول حقن كريم مرهم قطرة نشرة").split(/\s+/));
+const NOISE = new Set(("tablet tablets tab tabs capsule capsules caps film coated film-coated oral use for only keep store below above temperature batch lot exp mfg mfd date made in saudi arabia ksa pharmaceutical pharmaceuticals pharma industries industry company co ltd llc manufactured by under licence license from each contains contain rx prescription medicine medicinal product read leaflet package insert children reach out of sight dosage dose see sachets syrup suspension solution injection cream ointment drops ml mg mcg g iu extended release prolonged modified delayed sustained chewable effervescent dispersible " +
+  "analgesic anti-inflammatory antiinflammatory antipyretic antibiotic antihistamine antacid antiemetic decongestant painkiller relief fast acting strength forte plus extra junior adult adults kids pediatric " +
+  "tabuk spimaco jamjoom hikma sudair julphar riyadh avalon pfizer novartis sanofi gsk glaxosmithkline bayer abbott astrazeneca merck roche lilly takeda servier sandoz teva amgen pharmaceuticals pharmaceutical tamer dawaa nahdi qassim aja " +
+  "أقراص اقراص قرص كبسولات كبسولة مغلفة مغلف بالفيلم للاستعمال الاستعمال عن طريق الفم يحفظ يحفظ بعيدا عن متناول الأطفال الاطفال درجة حرارة رقم التشغيلة تاريخ الانتهاء الإنتاج الانتاج صنع في المملكة العربية السعودية شركة مصنع للصناعات الدوائية دواء يحتوي كل شراب معلق محلول حقن كريم مرهم قطرة نشرة ممتد المفعول طويل سريع مسكن مسكنات مضاد مضادة للالتهاب للالتهابات خافض للحرارة للهيستامين لايسبب يسبب النعاس مزيل للاحتقان الاحتقان مزيل تبوك الدوائية سبيماكو جمجوم الحكمة جلفار ملجم ملغ مجم").split(/\s+/));
 
-function nameFromOcr(lines: OcrLine[]) {
-  type Cand = { text: string; score: number; conf: number; bbox: { x0: number; y0: number; x1: number; y1: number } };
-  const cands: Cand[] = [];
+function nameFromOcr(lines: (OcrLine & { pass: number })[]) {
+  type Cand = { key: string; text: string; score: number; conf: number; passes: Set<number>; bbox: { x0: number; y0: number; x1: number; y1: number } };
+  const byKey = new Map<string, Cand>();
   let strength: string | null = null;
+  const plausible = (w: string) => {
+    if (/\p{Script=Arabic}/u.test(w)) return w.length >= 3;
+    // Latin: real words, not OCR noise from patterns/graphics
+    return w.length >= 4 && /[aeiouy]/i.test(w) && !/[A-Z]{2,}[a-z]+[A-Z]/.test(w) && !/(.)\1\1/.test(w);
+  };
   for (const l of lines) {
-    const sm = l.text.match(STRENGTH); if (sm && !strength) strength = sm[1].replace(/\s+/g, " ");
-    const words = l.words.filter((w) => w.confidence >= 55).map((w) => ({ ...w, clean: w.text.replace(/[^\p{L}\p{N}\-]/gu, "") })).filter((w) => w.clean.length >= 3 && /\p{L}{3,}/u.test(w.clean) && !NOISE.has(w.clean.toLowerCase()) && !STRENGTH.test(w.text));
+    const sm = l.confidence >= 65 ? l.text.match(STRENGTH) : null; if (sm && !strength) strength = sm[1].replace(/\s+/g, " ");
+    const words = l.words.filter((w) => w.confidence >= 60).map((w) => ({ ...w, clean: w.text.replace(/[^\p{L}\p{N}\-]/gu, "").replace(/^-+|-+$/g, "") })).filter((w) => /\p{L}{3,}/u.test(w.clean) && plausible(w.clean) && !NOISE.has(w.clean.toLowerCase()) && !STRENGTH.test(w.text));
     if (!words.length) continue;
-    const h = words.reduce((s, w) => s + (w.bbox.y1 - w.bbox.y0), 0) / words.length;
-    const conf = words.reduce((s, w) => s + w.confidence, 0) / words.length / 100;
-    const text = words.slice(0, 3).map((w) => w.clean).join(" ");
     const ws = words.slice(0, 3);
-    cands.push({ text, score: h * conf * (words.length <= 3 ? 1 : 0.7), conf, bbox: { x0: Math.min(...ws.map((w) => w.bbox.x0)), y0: Math.min(...ws.map((w) => w.bbox.y0)), x1: Math.max(...ws.map((w) => w.bbox.x1)), y1: Math.max(...ws.map((w) => w.bbox.y1)) } });
+    const h = ws.reduce((s, w) => s + (w.bbox.y1 - w.bbox.y0), 0) / ws.length;
+    const conf = ws.reduce((s, w) => s + w.confidence, 0) / ws.length / 100;
+    const text = ws.map((w) => w.clean).join(" ");
+    const key = text.toLowerCase();
+    const score = h * conf * (words.length <= 3 ? 1 : 0.7);
+    const bbox = { x0: Math.min(...ws.map((w) => w.bbox.x0)), y0: Math.min(...ws.map((w) => w.bbox.y0)), x1: Math.max(...ws.map((w) => w.bbox.x1)), y1: Math.max(...ws.map((w) => w.bbox.y1)) };
+    const prev = byKey.get(key);
+    if (!prev) byKey.set(key, { key, text, score, conf, passes: new Set([l.pass]), bbox });
+    else { prev.passes.add(l.pass); if (score > prev.score) Object.assign(prev, { score, conf, bbox, text }); }
   }
-  cands.sort((a, b) => b.score - a.score);
-  const uniq: Cand[] = [];
-  for (const c of cands) if (!uniq.some((u) => u.text.toLowerCase() === c.text.toLowerCase())) uniq.push(c);
+  // the same reading from several image versions is much more trustworthy than a one-off
+  const uniq = [...byKey.values()].map((c) => ({ ...c, score: c.score * (1 + 0.35 * (c.passes.size - 1)) })).sort((a, b) => b.score - a.score);
   const best = uniq[0];
+  if (process.env.MEDVISION_DEBUG) console.log("   names", uniq.slice(0, 6).map((c) => `${c.text}:${c.score.toFixed(0)}/${c.passes.size}`).join(" | "));
   if (!best) return { name: null, candidates: [], strength, nameConfidence: 0, bbox: null };
-  // Less sure when the runner-up is nearly as prominent.
   const margin = uniq[1] ? Math.min(1, (best.score - uniq[1].score) / best.score + 0.5) : 1;
-  return { name: best.text, candidates: uniq.slice(1, 4).map((c) => c.text), strength, nameConfidence: Math.round(best.conf * margin * 100) / 100, bbox: best.bbox };
+  const agree = best.passes.size > 1 ? 1 : 0.8;
+  return { name: best.text, candidates: uniq.slice(1, 4).map((c) => c.text), strength, nameConfidence: Math.round(best.conf * margin * agree * 100) / 100, bbox: best.bbox };
+}
+
+// ── Checking OCR readings against known medication names ──
+const normKey = (s: string) => s.toLowerCase().replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/[^\p{L}\p{N}]/gu, "");
+type DictEntry = { name: string; kind: "brand" | "generic" | "ar"; key: string };
+const DICT: DictEntry[] = [
+  ...BRANDS.map((n) => ({ name: n.replace(/-/g, " "), kind: "brand" as const })),
+  ...GENERICS.map((n) => ({ name: n, kind: "generic" as const })),
+  ...ARABIC.map((n) => ({ name: n, kind: "ar" as const })),
+].map((e) => ({ ...e, key: normKey(e.name) })).filter((e) => e.key.length >= 4);
+
+function lev(a: string, b: string) {
+  const m = a.length, n = b.length;
+  let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[n];
+}
+
+/**
+ * Finds medication names in the OCR output. A reading counts only when it is spelled almost exactly
+ * like a known name (≥ 80% similar; one or two misread letters) — it is never "completed" from a few letters.
+ */
+function matchKnownNames(lines: (OcrLine & { pass: number })[]) {
+  type Hit = { e: DictEntry; sim: number; h: number; passes: Set<number>; bbox: OcrWord["bbox"] };
+  const hits = new Map<string, Hit>();
+  for (const l of lines) {
+    const ws = l.words.filter((w) => w.confidence >= 15 && normKey(w.text).length >= 1);
+    for (let i = 0; i < ws.length; i++) for (let k = 1; k <= 3 && i + k <= ws.length; k++) {
+      const group = ws.slice(i, i + k);
+      const key = normKey(group.map((w) => w.text).join(""));
+      if (key.length < 4) continue;
+      const h = group.reduce((s, w) => s + (w.bbox.y1 - w.bbox.y0), 0) / k;
+      for (const e of DICT) {
+        if (Math.abs(e.key.length - key.length) > 2) continue;
+        const sim = 1 - lev(key, e.key) / Math.max(key.length, e.key.length);
+        if (sim < (e.key.length >= 7 ? 0.78 : 0.8)) continue;
+        const prev = hits.get(e.key);
+        const bbox = { x0: Math.min(...group.map((w) => w.bbox.x0)), y0: Math.min(...group.map((w) => w.bbox.y0)), x1: Math.max(...group.map((w) => w.bbox.x1)), y1: Math.max(...group.map((w) => w.bbox.y1)) };
+        if (!prev) hits.set(e.key, { e, sim, h, passes: new Set([l.pass]), bbox });
+        else { prev.passes.add(l.pass); if (sim > prev.sim || (sim === prev.sim && h > prev.h)) Object.assign(prev, { sim, h, bbox }); }
+      }
+    }
+  }
+  // drop a shorter name contained in a longer match (e.g. "Diclofenac" inside "Diclofenac Potassium")
+  const list = [...hits.values()].filter((x, _, all) => !all.some((y) => y !== x && y.e.key.length > x.e.key.length && y.e.key.includes(x.e.key) && y.sim >= 0.85));
+  const rank = (x: Hit) => (x.e.kind === "brand" && x.sim >= 0.85 ? 2 : x.e.kind === "generic" ? 0 : 1) * 1000 + x.sim * 100 + Math.min(99, x.h / 4);
+  list.sort((a, b) => rank(b) - rank(a));
+  if (process.env.MEDVISION_DEBUG) console.log("   known", list.slice(0, 6).map((x) => `${x.e.name}:${x.sim.toFixed(2)}/${x.passes.size}`).join(" | "));
+  return list;
 }
 
 /**
@@ -276,6 +353,9 @@ export async function detectMarks(img: Buffer, textBoxes: { x0: number; y0: numb
       const len = Math.sqrt(12 * l1), wid = n / Math.max(1, len);
       const ang = Math.atan2(l1 - cxx, cxy || 1e-9); // direction of the major axis
       if (!(len >= 0.15 * minDim && len <= 0.6 * maxDim && len / wid >= 6 && wid <= 0.035 * minDim)) continue;
+      // tally marks are drawn upright ( | || ||| ); printed swooshes, rules and text lines run sideways
+      const vert = Math.abs(Math.abs(Math.cos(ang)));
+      if (vert > Math.cos((60 * Math.PI) / 180)) continue;
       const ux = Math.cos(ang), uy = Math.sin(ang);
       const ends = [-0.5, 0.5].map((t) => [mx + ux * len * t, my + uy * len * t]);
       const m = 0.07 * minDim;
@@ -301,12 +381,17 @@ export async function detectMarks(img: Buffer, textBoxes: { x0: number; y0: numb
     // 5+ tightly packed parallel bars = a printed barcode, not hand marks
     const gs = [...groups.values()].filter((g) => g.length < 5);
     if (!gs.length) return { count: null, confidence: 0, status: "none", strokes: strokes.length };
-    if (gs.length !== 1 || gs[0].length > 3) return { count: null, confidence: 0.3, status: "unclear", strokes: strokes.length };
+    // Only single scattered lines: no tally group — a lone line can't be told apart from print reliably.
+    if (gs.every((g) => g.length === 1)) return { count: null, confidence: 0, status: "none", strokes: strokes.length };
+    if (gs.filter((g) => g.length > 1).length !== 1 || gs.some((g) => g.length > 3)) return { count: null, confidence: 0.3, status: "unclear", strokes: strokes.length };
+    gs.splice(0, gs.length, ...gs.filter((g) => g.length > 1));
     const g = gs[0];
     const lens = g.map((s) => s.len), meanLen = lens.reduce((a, b) => a + b, 0) / lens.length;
     const evenness = 1 - Math.min(1, Math.sqrt(lens.reduce((a, l) => a + (l - meanLen) ** 2, 0) / lens.length) / meanLen);
     // a lone line is the easiest to confuse with a fold or a printed rule, so it scores lower
-    const confidence = Math.round(Math.min(0.85, (g.length === 1 ? 0.45 : 0.62) + (g.length === 1 ? 0.15 : 0.2) * evenness) * 100) / 100;
+    // A lone straight line is easily a printed rule, a fold or a background pattern, so it is never
+    // treated as clear on its own — the patient is asked to confirm it.
+    const confidence = Math.round(Math.min(0.85, g.length === 1 ? 0.45 : 0.62 + 0.2 * evenness) * 100) / 100;
     // segments in the original image's pixels, so callers can tell when marks cross the printed name
     const segs = g.map((s) => { const ux = Math.cos(s.ang), uy = Math.sin(s.ang); return [(s.cx - ux * s.len / 2) / sc, (s.cy - uy * s.len / 2) / sc, (s.cx + ux * s.len / 2) / sc, (s.cy + uy * s.len / 2) / sc] as [number, number, number, number]; });
     return { count: g.length, confidence, status: confidence >= MARKS_MIN_CONFIDENCE ? "clear" : "unclear", strokes: strokes.length, segs };
@@ -328,14 +413,33 @@ async function analyzeLocally(img: Buffer): Promise<AnalyzeResult> {
   const warnings: string[] = [];
   for (const box of boxes) {
     const crop = boxes.length === 1 && box[2] === 1 ? await sharp(img).resize({ width: 900, height: 900, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer() : await cropJpeg(img, box);
-    // OCR on an enhanced copy (grey, contrast-stretched, ≥1400px wide)
+    // OCR on several enhanced versions: grey, inverted (light text on dark), and the blue channel
+    // (makes yellow/orange lettering on blue boxes stand out). Readings found in more than one count more.
     const meta = await sharp(crop).metadata();
     const scale = Math.max(1, 1400 / (meta.width ?? 1400));
-    const enh = await sharp(crop).resize({ width: Math.round((meta.width ?? 900) * scale) }).grayscale().normalise().sharpen().png().toBuffer();
-    let lines: OcrLine[] = [];
-    try { lines = await ocr(enh); } catch (e) { console.error("OCR failed:", (e as Error)?.message ?? e); warnings.push("ocr-failed"); }
-    const { bbox: nameBox, ...name } = nameFromOcr(lines);
-    const textBoxes = lines.flatMap((l) => l.words).filter((w) => w.confidence >= 40 && !/^[|Il1!\/\\]+$/.test(w.text.trim())).map((w) => ({ x0: w.bbox.x0 / scale, y0: w.bbox.y0 / scale, x1: w.bbox.x1 / scale, y1: w.bbox.y1 / scale }));
+    const big = sharp(crop).resize({ width: Math.round((meta.width ?? 900) * scale) });
+    const variants = [
+      await big.clone().grayscale().normalise().sharpen().png().toBuffer(),
+      await big.clone().grayscale().normalise().negate({ alpha: false }).sharpen().png().toBuffer(),
+      await big.clone().extractChannel("blue").normalise().png().toBuffer(),
+    ];
+    const lines: (OcrLine & { pass: number })[] = [];
+    for (const [pass, v] of variants.entries()) {
+      try { (await ocr(v)).forEach((l) => lines.push({ ...l, pass })); } catch (e) { console.error("OCR failed:", (e as Error)?.message ?? e); if (!warnings.includes("ocr-failed")) warnings.push("ocr-failed"); }
+    }
+    const known = matchKnownNames(lines);
+    let { bbox: nameBox, ...name } = nameFromOcr(lines);
+    if (known.length) {
+      // Prefer a brand name, then the printed generic name; other matches become alternatives.
+      const top = known[0];
+      const conf = Math.min(0.95, top.sim * (0.82 + 0.05 * Math.min(3, top.passes.size)));
+      name = { name: top.e.name, candidates: [...new Set(known.slice(1).filter((k) => k.sim >= 0.9).slice(0, 3).map((k) => k.e.name))], strength: name.strength, nameConfidence: Math.round(conf * 100) / 100 };
+      nameBox = top.bbox;
+    } else if (name.name) {
+      // Not a name we know: show what was read, but flag it for checking.
+      name.nameConfidence = Math.min(name.nameConfidence, 0.45);
+    }
+    const textBoxes = lines.filter((l) => l.pass === 0).flatMap((l) => l.words).filter((w) => w.confidence >= 40 && !/^[|Il1!\/\\]+$/.test(w.text.trim())).map((w) => ({ x0: w.bbox.x0 / scale, y0: w.bbox.y0 / scale, x1: w.bbox.x1 / scale, y1: w.bbox.y1 / scale }));
     const marks = await detectMarks(crop, textBoxes);
     // A pen line drawn across the printed name often cuts letters off the OCR reading — trust it less.
     if (nameBox && marks.segs?.length) {
