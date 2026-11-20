@@ -446,8 +446,10 @@ async function analyzeLocally(img: Buffer): Promise<AnalyzeResult> {
       name = { name: top.e.name, candidates: [...new Set(known.slice(1).filter((k) => k.sim >= 0.9).slice(0, 3).map((k) => k.e.name))], strength: name.strength, nameConfidence: Math.round(conf * 100) / 100 };
       nameBox = top.bbox;
     } else if (name.name) {
-      // Not a name we know: show what was read, but flag it for checking.
+      // Not a name we know: show the most prominent reading, flagged for checking, and no
+      // "other readings" — unverified OCR text there is mostly packaging words or noise.
       name.nameConfidence = Math.min(name.nameConfidence, 0.45);
+      name.candidates = [];
     }
     const textBoxes = lines.filter((l) => l.pass === 0).flatMap((l) => l.words).filter((w) => w.confidence >= 40 && !/^[|Il1!\/\\]+$/.test(w.text.trim())).map((w) => ({ x0: w.bbox.x0 / scale, y0: w.bbox.y0 / scale, x1: w.bbox.x1 / scale, y1: w.bbox.y1 / scale }));
     const marks = await detectMarks(crop, textBoxes);

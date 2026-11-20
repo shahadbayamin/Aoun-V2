@@ -27,6 +27,7 @@ Cardura Minipress Aldomet Apresoline
 Allopurinol Zyloric Colchicine Febuxostat Adenuric
 Methotrexate Plaquenil Arava Humira Enbrel Remicade
 Lantus-Solostar Glucagen Strattera
+Pycnogenol Omega-3 Omegaven Centrum Berocca Redoxon Solgar Nature-Made Jamieson Seven-Seas Wellwoman Wellman Perfectil Osteocare Biotin Collagen Melatonin Glucosamine Coenzyme-Q10 Multivitamin
 `.split(/\s+/).filter(Boolean);
 
 export const GENERICS = `
@@ -72,4 +73,5 @@ export const ARABIC = `
 سودوإفيدرين كبريتات-السودوإفيدرين ديسلوراتادين-وكبريتات-السودوإفيدرين زيلوميتازولين أمبروكسول
 بريدنيزولون ديكساميثازون ليفوثيروكسين أسيكلوفير فلوكونازول
 إسيتالوبرام فلوكسيتين سيرترالين
+بيكنوجينول أوميغا-3 سنتروم بيروكا ريدوكسون فيتامين-د فيتامين-سي زنك مغنيسيوم كالسيوم حديد بيوتين كولاجين ميلاتونين
 `.split(/\s+/).filter(Boolean).map((s) => s.replace(/-/g, " "));
