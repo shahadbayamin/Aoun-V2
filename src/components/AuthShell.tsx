@@ -16,7 +16,7 @@ export async function AuthShell({ title, subtitle, children }: { title: string; 
     { I: ScanLine, x: "76%", y: "86%", d: 2.6 },
   ];
   return (
-    <div className="relative isolate flex flex-1 items-center justify-center overflow-hidden bg-film px-4 py-14 sm:py-20">
+    <div className="relative isolate flex min-h-[calc(100svh-6rem)] flex-1 items-center justify-center overflow-hidden bg-film px-4 py-8">
       {/* moving colour */}
       <div aria-hidden className="absolute inset-0 -z-10 opacity-80 [background:linear-gradient(125deg,#0B1E24,#0E3B42,#0B1E24,#10474F,#0B1E24)] [background-size:300%_300%] [animation:aurora_14s_ease-in-out_infinite]" />
       {/* dotted grid */}
@@ -48,16 +48,16 @@ export async function AuthShell({ title, subtitle, children }: { title: string; 
 
       {/* the form */}
       <div className="w-full max-w-[460px] animate-rise">
-        <div className="mb-6 flex justify-center">
+        <div className="mb-4 flex justify-center">
           <span className="relative">
             <span aria-hidden className="absolute inset-0 rounded-[18px] bg-pulse/30 [animation:ring_2.8s_cubic-bezier(.2,.6,.3,1)_infinite]" />
-            <span className="relative block rounded-[18px] bg-white p-1.5 shadow-[0_0_40px_rgba(65,211,207,.45)]"><LogoMark size={52} /></span>
+            <span className="relative block rounded-[18px] bg-white p-1.5 shadow-[0_0_40px_rgba(65,211,207,.45)]"><LogoMark size={40} /></span>
           </span>
         </div>
-        <div className="rounded-[28px] border border-white/10 bg-white p-6 shadow-[0_40px_80px_-30px_rgba(0,0,0,.6)] sm:p-8">
-          <h1 className="text-center font-display text-[28px] font-semibold">{title}</h1>
-          <p className="mx-auto mt-2 max-w-[38ch] text-center leading-relaxed text-navy-500">{subtitle}</p>
-          <div className="mt-7">{children}</div>
+        <div className="rounded-[28px] border border-white/10 bg-white p-6 shadow-[0_40px_80px_-30px_rgba(0,0,0,.6)] sm:px-8 sm:py-7">
+          <h1 className="text-center font-display text-[26px] font-semibold">{title}</h1>
+          <p className="mx-auto mt-1.5 max-w-[40ch] text-center text-sm leading-relaxed text-navy-500">{subtitle}</p>
+          <div className="mt-6">{children}</div>
         </div>
       </div>
     </div>

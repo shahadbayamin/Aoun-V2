@@ -119,7 +119,7 @@ export function HospitalLogin({ hospitals, next }: { hospitals: H[]; next?: stri
 
   return (
     <form
-      className="space-y-5"
+      className="space-y-4"
       onSubmit={async (e) => {
         e.preventDefault();
         if (!code) return setErr(t("اختر المستشفى أولاً", "Choose your hospital first"));
@@ -168,7 +168,7 @@ export function HospitalLogin({ hospitals, next }: { hospitals: H[]; next?: stri
             </button>
           )}
         </div>
-        <div className="mt-2 max-h-64 space-y-1 overflow-y-auto rounded-2xl border border-slate-200 p-1.5" role="listbox" aria-label={t("المستشفيات", "Hospitals")}>
+        <div className="mt-2 max-h-40 space-y-1 overflow-y-auto rounded-2xl border border-slate-200 p-1.5" role="listbox" aria-label={t("المستشفيات", "Hospitals")}>
           {shown.length === 0 && (
             <div className="px-3 py-4 text-center text-sm text-navy-400">
               {t("لا يوجد مستشفى بهذا الاسم", "No hospital matches")}

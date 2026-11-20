@@ -14,7 +14,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ n
   return (
     <AuthShell
       title={t("دخول المستشفى", "Hospital sign-in")}
-      subtitle={t("للممارسين الصحيين المعتمدين. اختر مدينتك ومستشفاك ثم سجّل الدخول.", "For authorised healthcare professionals. Choose your city and hospital, then sign in.")}
+      subtitle={t("اختر مدينتك ومستشفاك ثم سجّل الدخول.", "Choose your city and hospital, then sign in.")}
       aside={t("من حساب واحد ترفع أشعة مستشفاك، وتفتح ملف أي مريض بمسح بطاقته لترى أشعته من المستشفيات الأخرى.", "One account lets you upload your hospital’s imaging and open any patient’s file by scanning their card to see imaging from other hospitals.")}
     >
       <HospitalLogin next={next} hospitals={hospitals} />
