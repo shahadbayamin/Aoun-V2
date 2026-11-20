@@ -32,11 +32,12 @@ const oldDoctorEmail = (code: string) => `dr.${code.toLowerCase()}@aoun.med`;
 const seedOf = (code: string) => [...code].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 
 /** Mail domain for a hospital, like "alshifa.med": its short code, plus the city when two hospitals share it. */
+const DOMAIN_NAMES: Record<string, string> = { "HOSP-C": "alnoor", "RUH-HABIB2": "habib-takhassusi" };
 export function hospitalDomains(codes: string[]) {
   const short = (c: string) => (c.split("-").slice(1).join("-") || c).toLowerCase();
   const count = new Map<string, number>();
   for (const c of codes) count.set(short(c), (count.get(short(c)) ?? 0) + 1);
-  return new Map(codes.map((c) => [c, count.get(short(c))! > 1 ? `${short(c)}-${c.split("-")[0].toLowerCase()}` : short(c)]));
+  return new Map(codes.map((c) => [c, DOMAIN_NAMES[c] ?? (count.get(short(c))! > 1 ? `${short(c)}-${c.split("-")[0].toLowerCase()}` : short(c))]));
 }
 
 export function doctorFor(code: string, domain: string) {
