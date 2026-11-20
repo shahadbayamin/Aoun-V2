@@ -109,7 +109,11 @@ export async function ScanMock() {
           <span key={c} className={`absolute h-12 w-12 border-pulse ${c}`} dir="ltr" />
         ))}
         <div className="absolute inset-6 grid place-items-center rounded-xl bg-white p-4 [animation:qrOut_5s_ease-in-out_infinite]"><QrArt className="h-full w-full" /></div>
-        <div className="absolute inset-6 overflow-hidden rounded-xl [animation:scanIn_5s_ease-in-out_infinite]"><ScanArt className="h-full w-full" /></div>
+        <div className="absolute inset-6 overflow-hidden rounded-xl bg-black [animation:scanIn_5s_ease-in-out_infinite]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/hero-scan.png" alt="" className="h-full w-full object-cover" draggable={false} />
+          <span className="absolute bottom-1.5 end-2 text-[9px] text-white/40" dir="ltr">Radiopaedia.org</span>
+        </div>
         <div aria-hidden className="absolute inset-x-6 top-6 h-0.5 bg-pulse shadow-[0_0_16px_#41D3CF] [animation:scanY2_5s_ease-in-out_infinite]" />
       </div>
       <div className="mt-6 grid grid-cols-3 gap-2">
