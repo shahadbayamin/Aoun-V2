@@ -3,14 +3,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { addHospitalDoctors, DOCTOR_PASSWORD, doctorEmail } from "../src/lib/demo/doctors-ksa";
+import { addHospitalDoctors, DOCTOR_PASSWORD } from "../src/lib/demo/doctors-ksa";
 import { cityAr } from "../src/lib/cities";
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
 
 addHospitalDoctors(prisma)
   .then(async (made) => {
-    console.log(`  ✓ hospital doctors: ${made.length} added`);
+    console.log(`  ✓ hospital doctors: ${made.length} added/renamed`);
     // Full list of doctor sign-ins (one per hospital), saved next to the app.
     const rows = await prisma.professionalAffiliation.findMany({
       where: { status: "ACTIVE", hospital: { isActive: true } },
@@ -19,7 +19,7 @@ addHospitalDoctors(prisma)
     });
     const esc = (v: string) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const csv = ["المستشفى,المدينة,الطبيب,البريد الإلكتروني,كلمة المرور"]
-      .concat(rows.map((r) => [r.hospital.nameAr, cityAr(r.hospital.city), r.professional.fullNameAr, r.professional.user.email ?? "", r.professional.user.email === doctorEmail(r.hospital.code) ? DOCTOR_PASSWORD : "(كما هي)"].map(esc).join(",")))
+      .concat(rows.map((r) => [r.hospital.nameAr, cityAr(r.hospital.city), r.professional.fullNameAr, r.professional.user.email ?? "", DOCTOR_PASSWORD].map(esc).join(",")))
       .join("\n");
     fs.writeFileSync(path.join(process.cwd(), "حسابات الأطباء.csv"), "﻿" + csv + "\n");
   })

@@ -211,7 +211,7 @@ END LOOP; END $$;`); } catch (e) { log("sequence check skipped:", e?.message || 
     fs.writeFileSync(hospMark, new Date().toISOString());
   }
   // One doctor account for every hospital that has none (password Aoun@2026).
-  const docMark = path.join(DATA, "hospital-doctors-v1");
+  const docMark = path.join(DATA, "hospital-doctors-v2");
   if (!fs.existsSync(docMark)) {
     run([bin("tsx/dist/cli.mjs"), "prisma/add-doctors.ts"], "hospital doctors");
     fs.writeFileSync(docMark, new Date().toISOString());
