@@ -16,7 +16,7 @@ export async function AuthShell({ title, subtitle, children }: { title: string; 
     { I: ScanLine, x: "76%", y: "86%", d: 2.6 },
   ];
   return (
-    <div className="relative isolate flex min-h-[calc(100svh-6rem)] flex-1 items-center justify-center overflow-hidden bg-film px-4 py-8">
+    <div className="relative isolate flex min-h-[calc(100svh-3rem)] flex-1 items-center justify-center overflow-hidden bg-film px-4 py-8">
       {/* moving colour */}
       <div aria-hidden className="absolute inset-0 -z-10 opacity-80 [background:linear-gradient(125deg,#0B1E24,#0E3B42,#0B1E24,#10474F,#0B1E24)] [background-size:300%_300%] [animation:aurora_14s_ease-in-out_infinite]" />
       {/* dotted grid */}
