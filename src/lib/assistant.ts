@@ -146,26 +146,50 @@ const SYSTEM = (lang: Lang, audience: Audience = "patient") =>
     : `Keep it short and clear for a patient. Do not give medical advice — suggest asking their doctor when relevant. `) +
   `Reply in ${lang === "ar" ? "Arabic" : "English"}, plain text, short bullet lines starting with "• ".`;
 
-function localSummary(file: Awaited<ReturnType<typeof loadPatientFile>>, lang: Lang) {
+/** One row of the summary card. `items` are shown as separate pills/lines; `note` is a longer quoted text. */
+export type SummarySection = {
+  key: "imaging" | "report" | "blood" | "conditions" | "allergies" | "medications" | "access";
+  label: string;
+  items: string[];
+  sub?: string;
+  note?: string;
+  href?: string;
+  empty?: boolean;
+};
+
+function localSections(file: Awaited<ReturnType<typeof loadPatientFile>>, lang: Lang): SummarySection[] {
   const { p, items } = file;
   const ar = lang === "ar";
   const list = (k: FileItem["kind"]) => items.filter((i) => i.kind === k).map((i) => i.title);
-  const none = ar ? "غير مسجّل" : "not recorded";
-  const out: string[] = [];
+  const none = ar ? "غير مسجّل" : "Not recorded";
+  const out: SummarySection[] = [];
   const latest = p.studies[0];
-  out.push(`• ${ar ? "عدد الأشعة" : "Imaging studies"}: ${p.studies.length}`);
-  if (latest) {
-    out.push(`• ${ar ? "آخر أشعة" : "Latest imaging"}: ${label(MODALITY, latest.modality, lang)} — ${ar ? latest.sourceHospital.nameAr : latest.sourceHospital.nameEn} — ${fmtDate(latest.examDate, lang)}${latest.files.length > 1 ? ` (${latest.files.length} ${ar ? "صور" : "images"})` : ""}`);
-    if (latest.report?.text) out.push(`• ${ar ? "تقريرها" : "Its report"}: «${latest.report.text.slice(0, 220)}${latest.report.text.length > 220 ? "…" : ""}»`);
-  }
-  out.push(`• ${ar ? "فصيلة الدم" : "Blood type"}: ${p.profile?.bloodType ?? none}`);
-  out.push(`• ${ar ? "الأمراض المزمنة" : "Chronic diseases"}: ${list("condition").join("، ") || none}`);
-  out.push(`• ${ar ? "الحساسية" : "Allergies"}: ${list("allergy").join("، ") || none}`);
+  const study = items.find((i) => i.kind === "study");
+  out.push({
+    key: "imaging",
+    label: ar ? "آخر أشعة" : "Latest imaging",
+    items: latest ? [`${label(MODALITY, latest.modality, lang)}${latest.files.length > 1 ? ` · ${latest.files.length} ${ar ? "صور" : "images"}` : ""}`] : [none],
+    sub: latest ? `${ar ? latest.sourceHospital.nameAr : latest.sourceHospital.nameEn} — ${fmtDate(latest.examDate, lang)} · ${ar ? `إجمالي الأشعة: ${p.studies.length}` : `${p.studies.length} studies in total`}` : undefined,
+    note: latest?.report?.text ? `${latest.report.text.slice(0, 320)}${latest.report.text.length > 320 ? "…" : ""}` : undefined,
+    href: study?.href,
+    empty: !latest,
+  });
+  out.push({ key: "blood", label: ar ? "فصيلة الدم" : "Blood type", items: [p.profile?.bloodType ?? none], empty: !p.profile?.bloodType });
+  const cond = list("condition");
+  out.push({ key: "conditions", label: ar ? "الأمراض المزمنة" : "Chronic diseases", items: cond.length ? cond : [none], empty: !cond.length });
+  const all = list("allergy");
+  out.push({ key: "allergies", label: ar ? "الحساسية" : "Allergies", items: all.length ? all : [none], empty: !all.length });
   const meds = list("medication");
-  out.push(`• ${ar ? "الأدوية" : "Medications"}: ${meds.length ? meds.join("، ") : p.profile?.takesMedications === false ? (ar ? "لا يأخذ أدوية" : "none") : none}`);
+  out.push({ key: "medications", label: ar ? "الأدوية" : "Medications", items: meds.length ? meds : [p.profile?.takesMedications === false ? (ar ? "لا يأخذ أدوية" : "None") : none], empty: !meds.length });
   const acc = items.find((i) => i.kind === "access");
-  if (acc) out.push(`• ${ar ? "آخر اطّلاع على السجل" : "Last record access"}: ${acc.title.split(": ").slice(1).join(": ")} — ${fmtDate(acc.date, lang)}`);
-  return out.join("\n");
+  if (acc) out.push({ key: "access", label: ar ? "آخر اطّلاع على السجل" : "Last record access", items: [acc.title.split(": ").slice(1).join(": ")], sub: fmtDate(acc.date, lang) });
+  return out;
+}
+
+function localSummary(file: Awaited<ReturnType<typeof loadPatientFile>>, lang: Lang) {
+  return localSections(file, lang)
+    .map((s) => `• ${s.label}: ${s.items.join("، ")}${s.sub ? ` (${s.sub})` : ""}${s.note ? `\n  «${s.note}»` : ""}`)
+    .join("\n");
 }
 
 const STOP = new Set(["في", "عن", "من", "هل", "ما", "ماذا", "كم", "على", "الى", "الي", "اعطني", "ابحث", "ابي", "ابغا", "ابغى", "عندي", "لي", "انا", "متى", "وش", "ايش", "شو", "اخر", "احدث", "جديد", "latest", "last", "recent", "newest", "the", "a", "an", "of", "in", "my", "is", "are", "what", "when", "show", "me", "find", "search", "do", "i", "have", "about"]);
@@ -193,7 +217,7 @@ export function localSearch(items: FileItem[], q: string) {
 export async function summarize(patientId: string, lang: Lang, studyHref: StudyHref = patientHref, audience: Audience = "patient") {
   const file = await loadPatientFile(patientId, lang, studyHref);
   const ai = await askClaude(SYSTEM(lang, audience), `${lang === "ar" ? "لخّص آخر بيانات الملف الطبي في نقاط قصيرة (الأحدث أولاً)." : "Summarize the latest data in this medical file in short points (newest first)."}\n\nPATIENT FILE:\n${contextText(file, lang)}`);
-  return { answer: ai ?? localSummary(file, lang), ai: !!ai, matches: [] as { title: string; date: string | null; href?: string }[] };
+  return { answer: ai ?? localSummary(file, lang), ai: !!ai, sections: ai ? undefined : localSections(file, lang), matches: [] as { title: string; date: string | null; href?: string }[] };
 }
 
 export async function ask(patientId: string, q: string, lang: Lang, studyHref: StudyHref = patientHref, audience: Audience = "patient") {
