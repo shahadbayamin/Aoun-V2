@@ -71,6 +71,9 @@ if (!hospitals || have !== want) {
   await c2.query(`INSERT INTO "AppSecret"("name","value") VALUES ('SEED_VERSION',$1) ON CONFLICT ("name") DO UPDATE SET "value" = EXCLUDED."value"`, [want]);
   await c2.end();
 } else log("demo data already loaded");
+// Hospitals across Saudi Arabia and one doctor account per hospital (both skip what already exists).
+run(process.execPath, [path.join(ROOT, "node_modules/tsx/dist/cli.mjs"), "prisma/add-hospitals.ts"]);
+run(process.execPath, [path.join(ROOT, "node_modules/tsx/dist/cli.mjs"), "prisma/add-doctors.ts"]);
 
 // 4) build
 run(process.execPath, [path.join(ROOT, "node_modules/prisma/build/index.js"), "generate"]);

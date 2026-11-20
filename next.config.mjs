@@ -10,6 +10,11 @@ const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   serverExternalPackages: ["@prisma/client", "bcryptjs", "tesseract.js", "sharp"],
+  // The medication scanner reads text with Tesseract: ship its engine and the Arabic/English
+  // language data with that one serverless function (they are loaded from disk at runtime).
+  outputFileTracingIncludes: {
+    "/api/patient/medications/scan": ["./models/tessdata/**", "./node_modules/tesseract.js/**", "./node_modules/tesseract.js-core/**"],
+  },
 
   async headers() {
     return [
