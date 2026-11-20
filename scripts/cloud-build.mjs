@@ -2,6 +2,7 @@
  * Build for cloud hosting (Vercel, run as "npm run vercel-build"):
  *   1. database: apply migrations (tracked in _taree_migrations) — same files the Mac app uses
  *   2. secrets: generate the encryption keys once and keep them in the database (unless set as env vars)
+ *   2b. optional one-time copy of another Aoun database (IMPORT_FROM_DATABASE_URL)
  *   3. demo data: load it on the first deploy (or when prisma/seed-version changes)
  *   4. prisma generate + next build
  */
@@ -58,8 +59,34 @@ for (const n of ["STORAGE_ENCRYPTION_KEY", "SECRETS_ENCRYPTION_KEY", "IDENTITY_P
   process.env[n] = (await client.query(`SELECT "value" FROM "AppSecret" WHERE "name" = $1`, [n])).rows[0].value;
 }
 
-// 3) demo data
+// 2b) One-time copy of another Aoun database (e.g. the previous site) into this one: set the
+//     environment variable IMPORT_FROM_DATABASE_URL to that database's postgres:// URL and redeploy.
+//     Runs once per source (remembered in "_aoun_imports"); the source is only read, never changed.
 const want = fs.existsSync(path.join(ROOT, "prisma", "seed-version")) ? fs.readFileSync(path.join(ROOT, "prisma", "seed-version"), "utf8").trim() : "1";
+{
+  const src = (process.env.IMPORT_FROM_DATABASE_URL || "").trim().replace(/^[A-Z_]+=/, "").replace(/^["']|["']$/g, "");
+  if (src && !plain(src)) log("IMPORT_FROM_DATABASE_URL must start with postgres:// — skipped");
+  else if (src) {
+    const tag = crypto.createHash("sha256").update(src).digest("hex").slice(0, 16);
+    await client.query(`CREATE TABLE IF NOT EXISTS "_aoun_imports" (tag text PRIMARY KEY, at timestamptz NOT NULL DEFAULT now())`);
+    if ((await client.query(`SELECT 1 FROM "_aoun_imports" WHERE tag = $1`, [tag])).rowCount) log("data already imported from that database");
+    else {
+      log("copying data from the other Aoun database…");
+      const { copyDatabase } = await import("./import-online.mjs");
+      const secrets = await copyDatabase({ srcUrl: src, dstUrl: direct, log });
+      // The copied files and IDs are encrypted with the source's keys: use those from now on.
+      for (const s of secrets) {
+        if (!["STORAGE_ENCRYPTION_KEY", "SECRETS_ENCRYPTION_KEY", "IDENTITY_PEPPER"].includes(s.name)) continue;
+        await client.query(`INSERT INTO "AppSecret"("name","value") VALUES ($1,$2) ON CONFLICT ("name") DO UPDATE SET "value" = EXCLUDED."value"`, [s.name, s.value]);
+        process.env[s.name] = s.value;
+      }
+      // Don't let the demo seed run over the copied data.
+      await client.query(`INSERT INTO "AppSecret"("name","value") VALUES ('SEED_VERSION',$1) ON CONFLICT ("name") DO UPDATE SET "value" = EXCLUDED."value"`, [want]);
+      await client.query(`INSERT INTO "_aoun_imports"(tag) VALUES ($1)`, [tag]);
+      log("data copied ✓ — you can now remove IMPORT_FROM_DATABASE_URL");
+    }
+  }
+}
 const hospitals = (await client.query(`SELECT count(*)::int AS n FROM "Hospital"`)).rows[0].n;
 const have = (await client.query(`SELECT "value" FROM "AppSecret" WHERE "name" = 'SEED_VERSION'`)).rows[0]?.value;
 await client.end();

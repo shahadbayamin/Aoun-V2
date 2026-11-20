@@ -45,20 +45,54 @@ export async function importOnline({ DATA, localUrl, log }) {
       : "الرابط لازم يبدأ بـ postgres:// — انسخي DATABASE_URL أو POSTGRES_URL من Vercel.");
   }
   if (!url) return null;
+  note("جارٍ استيراد البيانات من الموقع… / Importing online data…");
+  const secrets = await copyDatabase({ srcUrl: url, dstUrl: localUrl, log });
+  const env = { STORAGE_DRIVER: "db" };
+  for (const s of secrets) if (KEYS.includes(s.name)) env[s.name] = s.value;
+  fs.writeFileSync(path.join(DATA, "online.env"), Object.entries(env).map(([k, v]) => `${k}="${v}"`).join("\n") + "\n", { mode: 0o600 });
+  fs.writeFileSync(path.join(DATA, "imported-online"), new Date().toISOString());
+  for (const m of ["hospitals-ksa-v1", "hospitals-ksa-v2", "hospitals-ksa-v3"]) { try { fs.rmSync(path.join(DATA, m), { force: true }); } catch {} }
+  note("تم استيراد البيانات ✓ / Online data imported ✓");
+  return env;
+}
+
+/**
+ * Copies every table both databases share (columns they share) from srcUrl into dstUrl, replacing
+ * what dstUrl had, in one transaction. Returns the source's encryption keys (AppSecret rows), which
+ * are needed to read the copied files and IDs.
+ */
+export async function copyDatabase({ srcUrl, dstUrl, log }) {
   const { default: pg } = await import("pg");
-  const src = new pg.Client({ connectionString: url, ssl: { rejectUnauthorized: false }, connectionTimeoutMillis: 20000 });
-  const dst = new pg.Client({ connectionString: localUrl });
+  const sslFor = (u) => (/@(localhost|127\.0\.0\.1)[:/]/.test(u) ? {} : { ssl: { rejectUnauthorized: false } });
+  const src = new pg.Client({ connectionString: srcUrl, ...sslFor(srcUrl), connectionTimeoutMillis: 20000 });
+  const dst = new pg.Client({ connectionString: dstUrl, ...sslFor(dstUrl) });
   await src.connect();
   await dst.connect();
-  note("جارٍ استيراد البيانات من الموقع… / Importing online data…");
   const q = (n) => `"${n.replace(/"/g, '""')}"`;
   const listTables = async (c) => (await c.query(`SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' AND left(table_name,1) <> '_'`)).rows.map((r) => r.table_name);
   const listCols = async (c, t) => (await c.query(`SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name=$1 ORDER BY ordinal_position`, [t])).rows.map((r) => r.column_name);
   const remote = new Set(await listTables(src));
-  const tables = (await listTables(dst)).filter((t) => remote.has(t));
+  let tables = (await listTables(dst)).filter((t) => remote.has(t));
+  // Parents before children, so foreign keys hold even where the database user may not switch
+  // constraint checks off (hosted Postgres).
+  const fks = (await dst.query(`SELECT tc.table_name AS child, ccu.table_name AS parent FROM information_schema.table_constraints tc
+    JOIN information_schema.constraint_column_usage ccu ON ccu.constraint_name = tc.constraint_name AND ccu.table_schema = tc.table_schema
+    WHERE tc.constraint_type = 'FOREIGN KEY' AND tc.table_schema = 'public'`)).rows.filter((r) => r.child !== r.parent);
+  {
+    const ordered = [], seen = new Set(), visiting = new Set();
+    const visit = (t) => {
+      if (seen.has(t) || visiting.has(t)) return;
+      visiting.add(t);
+      for (const r of fks) if (r.child === t && tables.includes(r.parent)) visit(r.parent);
+      visiting.delete(t); seen.add(t); ordered.push(t);
+    };
+    tables.forEach(visit);
+    tables = ordered;
+  }
   try {
     await dst.query("BEGIN");
-    await dst.query("SET LOCAL session_replication_role = replica");
+    await dst.query("SAVEPOINT relax");
+    try { await dst.query("SET LOCAL session_replication_role = replica"); } catch { await dst.query("ROLLBACK TO SAVEPOINT relax"); }
     await dst.query(`TRUNCATE ${tables.map(q).join(", ")} CASCADE`);
     for (const t of tables) {
       const rc = new Set(await listCols(src, t));
@@ -87,16 +121,9 @@ END LOOP; END $$;`).catch(() => {});
     await src.end().catch(() => {}); await dst.end().catch(() => {});
     throw e;
   }
-  // The online keys are needed to read the imported files and IDs.
   const secrets = (await src.query(`SELECT name, value FROM "AppSecret"`).catch(() => ({ rows: [] }))).rows;
   await src.end(); await dst.end();
-  const env = { STORAGE_DRIVER: "db" };
-  for (const s of secrets) if (KEYS.includes(s.name)) env[s.name] = s.value;
-  fs.writeFileSync(path.join(DATA, "online.env"), Object.entries(env).map(([k, v]) => `${k}="${v}"`).join("\n") + "\n", { mode: 0o600 });
-  fs.writeFileSync(path.join(DATA, "imported-online"), new Date().toISOString());
-  for (const m of ["hospitals-ksa-v1", "hospitals-ksa-v2", "hospitals-ksa-v3"]) { try { fs.rmSync(path.join(DATA, m), { force: true }); } catch {} }
-  note("تم استيراد البيانات ✓ / Online data imported ✓");
-  return env;
+  return secrets;
 }
 
 /** Overrides from a previous import (keys that match the imported data). */
