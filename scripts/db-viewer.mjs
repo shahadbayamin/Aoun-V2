@@ -346,9 +346,10 @@ const PAGE = `<!doctype html>
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aoun Users</title>
-<link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="icon" href="/icon.png" type="image/png" sizes="180x180">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/icon.svg?v=2" type="image/svg+xml">
+<link rel="icon" href="/icon.png?v=2" type="image/png" sizes="180x180">
+<link rel="shortcut icon" href="/favicon.ico?v=2">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
 <style>
   :root { --teal:#087F8C; --teal-50:#E6F4F5; --navy:#0F2A43; --muted:#64748B; --bg:#F5F7FA; --line:#E5E9F0; --red:#C53030; }
   * { box-sizing: border-box; }
