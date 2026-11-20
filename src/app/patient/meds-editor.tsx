@@ -22,8 +22,9 @@ export function MedsEditor({ takes, meds }: { takes: boolean | null; meds: Exist
   const [open, setOpen] = useState(false);
   const [yes, setYes] = useState<boolean | null>(takes);
   const empty = (): Row => ({ mode: "text", name: "", category: "", file: null, keepId: null, times: "", timing: [] });
-  const [rows, setRows] = useState<Row[]>(
-    meds.length ? meds.map((m) => ({ mode: m.hasPhoto ? "photo" : "text", name: m.name, category: m.category, file: null, keepId: m.hasPhoto ? m.id : null, ...parseFrequency(m.frequency) })) : [empty()],
+  const fromMeds = (): Row[] =>
+    meds.length ? meds.map((m) => ({ mode: m.hasPhoto ? "photo" : "text", name: m.name, category: m.category, file: null, keepId: m.hasPhoto ? m.id : null, ...parseFrequency(m.frequency) })) : [empty()];
+  const [rows, setRows] = useState<Row[]>(fromMeds
   );
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -53,7 +54,7 @@ export function MedsEditor({ takes, meds }: { takes: boolean | null; meds: Exist
 
   return (
     <>
-      <button type="button" className="btn-secondary !py-1.5 text-xs" onClick={() => setOpen(true)} data-testid="edit-meds">
+      <button type="button" className="btn-secondary !py-1.5 text-xs" onClick={() => { setRows(fromMeds()); setYes(takes); setErr(null); setOpen(true); }} data-testid="edit-meds">
         <Pill className="h-3.5 w-3.5" />{t("تعديل الأدوية", "Edit medications")}
       </button>
       {open && (
@@ -100,7 +101,10 @@ export function MedsEditor({ takes, meds }: { takes: boolean | null; meds: Exist
                           </select>
                         </div>
                       ) : (
-                        <PhotoPicker row={r} onFile={(file) => set(i, { file, keepId: file ? null : r.keepId })} onClear={() => set(i, { file: null, keepId: null })} />
+                        <div className="space-y-2">
+                          <PhotoPicker row={r} onFile={(file) => set(i, { file, keepId: file ? null : r.keepId })} onClear={() => set(i, { file: null, keepId: null })} />
+                          <input className="input" dir="auto" value={r.name} onChange={(e) => set(i, { name: e.target.value })} placeholder={t("اسم الدواء (اختياري)", "Medicine name (optional)")} data-testid="med-name-photo" />
+                        </div>
                       )}
                       <div className="mt-3 space-y-2 border-t border-slate-100 pt-3" data-testid="med-dosing">
                         <div>
