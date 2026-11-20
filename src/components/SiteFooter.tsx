@@ -6,19 +6,17 @@ export async function SiteFooter() {
   const { t } = await getT();
   return (
     <footer className="border-t border-line bg-white">
-      <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6 md:flex-row md:items-start md:justify-between">
-        <div className="max-w-sm">
-          <Logo size={32} />
-          <p className="mt-4 text-sm leading-relaxed text-navy-400">
-            {t("منصة موحدة لمشاركة الأشعة الطبية بين المستشفيات.", "A unified platform for sharing medical imaging between hospitals.")}
-          </p>
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 text-xs text-navy-400 sm:px-6">
+        <div className="flex items-center gap-3">
+          <Logo size={22} compact />
+          <span className="hidden sm:inline">{t("منصة موحدة لمشاركة الأشعة الطبية بين المستشفيات", "Unified medical imaging sharing between hospitals")}</span>
         </div>
-        <nav className="flex gap-6 text-sm text-navy-500" aria-label={t("الدخول", "Sign in")}>
+        <nav className="flex items-center gap-4" aria-label={t("الدخول", "Sign in")}>
           <Link className="hover:text-teal-700" href="/login">{t("دخول المريض", "Patient sign-in")}</Link>
           <Link className="hover:text-teal-700" href="/hospital/login">{t("دخول المستشفى", "Hospital sign-in")}</Link>
+          <span className="text-navy-300">© {new Date().getFullYear()} {t("عون", "Aoun")}</span>
         </nav>
       </div>
-      <div className="border-t border-line/70 px-4 py-4 text-center text-xs text-navy-300">© {new Date().getFullYear()} {t("عون", "Aoun")}</div>
     </footer>
   );
 }

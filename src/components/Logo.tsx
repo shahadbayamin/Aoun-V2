@@ -7,13 +7,13 @@ export function LogoMark({ size = 36, inverted = false }: { size?: number; inver
   );
 }
 
-export function Logo({ inverted = false, size = 36 }: { inverted?: boolean; size?: number }) {
+export function Logo({ inverted = false, size = 36, compact = false }: { inverted?: boolean; size?: number; compact?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2.5">
       <LogoMark size={size} inverted={inverted} />
       <span className="leading-none">
-        <span className={`block font-display text-[22px] font-semibold ${inverted ? "text-white" : "text-navy"}`}>عون</span>
-        <span className={`mt-0.5 block font-display text-[10px] font-medium tracking-[0.28em] ${inverted ? "text-teal-200" : "text-teal"}`}>AOUN</span>
+        <span className={`block font-display font-semibold ${compact ? "text-[17px]" : "text-[22px]"} ${inverted ? "text-white" : "text-navy"}`}>عون</span>
+        <span className={`mt-0.5 block font-display font-medium ${compact ? "text-[8px] tracking-[0.24em]" : "text-[10px] tracking-[0.28em]"} ${inverted ? "text-teal-200" : "text-teal"}`}>AOUN</span>
       </span>
     </span>
   );
