@@ -79,7 +79,7 @@ export default async function Home() {
         <Particles count={18} tone="bg-teal/15" />
         <svg aria-hidden viewBox="0 0 1600 200" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-3 h-28 w-full opacity-70">
           <path d="M0 120 H520 l30 0 l18 -60 l26 120 l22 -100 l16 40 H900 l24 0 l14 -40 l20 80 l16 -40 H1600" fill="none" stroke="#CDE8EB" strokeWidth="3" />
-          <path d="M0 120 H520 l30 0 l18 -60 l26 120 l22 -100 l16 40 H900 l24 0 l14 -40 l20 80 l16 -40 H1600" fill="none" stroke="#087F8C" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="1600" className="[animation:ecg_5s_ease-in-out_infinite]" />
+          <path d="M0 120 H520 l30 0 l18 -60 l26 120 l22 -100 l16 40 H900 l24 0 l14 -40 l20 80 l16 -40 H1600" fill="none" stroke="#087F8C" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" pathLength={1000} strokeDasharray="380 620" className="[animation:ecgRun_4.5s_linear_infinite] [filter:drop-shadow(0_0_4px_rgba(8,127,140,.45))]" />
         </svg>
         <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-14 px-4 pb-20 pt-12 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:pb-28 lg:pt-20">
           <div className="max-w-xl">
