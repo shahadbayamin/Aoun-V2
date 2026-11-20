@@ -329,7 +329,7 @@ export async function detectMarks(img: Buffer, textBoxes: { x0: number; y0: numb
   const tb = textBoxes.map((b) => ({ x0: b.x0 * sc - 2, y0: b.y0 * sc - 2, x1: b.x1 * sc + 2, y1: b.y1 * sc + 2 }));
   const inText = (x: number, y: number) => tb.some((b) => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1);
   const minDim = Math.min(W, H), maxDim = Math.max(W, H);
-  type Stroke = { cx: number; cy: number; len: number; wid: number; ang: number };
+  type Stroke = { cx: number; cy: number; len: number; wid: number; ang: number; tilt: number };
   type Res = { count: number | null; confidence: number; status: "clear" | "unclear" | "none"; strokes: number; segs?: [number, number, number, number][] };
 
   const run = (mask: Uint8Array, skipText: boolean): Res => {
@@ -352,17 +352,19 @@ export async function detectMarks(img: Buffer, textBoxes: { x0: number; y0: numb
       const tr = cxx + cyy, det = cxx * cyy - cxy * cxy, l1 = tr / 2 + Math.sqrt(Math.max(0, (tr * tr) / 4 - det));
       const len = Math.sqrt(12 * l1), wid = n / Math.max(1, len);
       const ang = Math.atan2(l1 - cxx, cxy || 1e-9); // direction of the major axis
+      if (process.env.MEDVISION_DEBUG === "2" && len > 0.1 * minDim) console.log("   cand", skipText ? "full" : "color", Math.round(mx), Math.round(my), "len", len.toFixed(0), "wid", wid.toFixed(1), "ang", ((ang * 180) / Math.PI).toFixed(0), "W", W, "H", H);
       if (!(len >= 0.15 * minDim && len <= 0.6 * maxDim && len / wid >= 6 && wid <= 0.035 * minDim)) continue;
-      // tally marks are drawn upright ( | || ||| ); printed swooshes, rules and text lines run sideways
-      const vert = Math.abs(Math.abs(Math.cos(ang)));
-      if (vert > Math.cos((60 * Math.PI) / 180)) continue;
+      // Pharmacist marks are upright or slanted ( | || ||| or a single slash ／ ); text lines, printed
+      // rules and most swooshes run (nearly) horizontally, so those are skipped.
+      const tilt = (Math.atan2(Math.abs(Math.sin(ang)), Math.abs(Math.cos(ang))) * 180) / Math.PI; // 0 = horizontal, 90 = upright
+      if (tilt < 25) continue;
       const ux = Math.cos(ang), uy = Math.sin(ang);
       const ends = [-0.5, 0.5].map((t) => [mx + ux * len * t, my + uy * len * t]);
       const m = 0.07 * minDim;
       if (ends.some(([x, y]) => x < m || y < m || x > W - m || y > H - m)) continue; // edge / fold of the package or photo
       if (skipText) { let inside = 0; for (let k = 0; k <= 10; k++) if (inText(mx + ux * len * (k / 10 - 0.5), my + uy * len * (k / 10 - 0.5))) inside++; if (inside > 6) continue; }
       if (process.env.MEDVISION_DEBUG) console.log("   stroke", skipText ? "full" : "color", Math.round(mx), Math.round(my), len.toFixed(0), wid.toFixed(1), ((ang * 180) / Math.PI).toFixed(0));
-      strokes.push({ cx: mx, cy: my, len, wid, ang });
+      strokes.push({ cx: mx, cy: my, len, wid, ang, tilt });
     }
     if (!strokes.length) return { count: null, confidence: 0, status: "none", strokes: 0 };
     const parent = strokes.map((_, i) => i);
@@ -381,8 +383,16 @@ export async function detectMarks(img: Buffer, textBoxes: { x0: number; y0: numb
     // 5+ tightly packed parallel bars = a printed barcode, not hand marks
     const gs = [...groups.values()].filter((g) => g.length < 5);
     if (!gs.length) return { count: null, confidence: 0, status: "none", strokes: strokes.length };
-    // Only single scattered lines: no tally group — a lone line can't be told apart from print reliably.
-    if (gs.every((g) => g.length === 1)) return { count: null, confidence: 0, status: "none", strokes: strokes.length };
+    // Only single lines. Printed lines on a box are mostly upright edges and colour bands (thick, straight);
+    // a pharmacist's single mark is a long, thin, slanted pen stroke ( ／ ). Accept exactly one such stroke.
+    if (gs.every((g) => g.length === 1)) {
+      const pen = gs.map((g) => g[0]).filter((t) => t.tilt >= 25 && t.len >= 0.2 * minDim && t.wid <= 0.008 * maxDim);
+      if (process.env.MEDVISION_DEBUG) console.log("   single pen-like strokes:", pen.length);
+      if (pen.length !== 1) return { count: null, confidence: pen.length > 1 ? 0.3 : 0, status: pen.length > 1 ? "unclear" : "none", strokes: strokes.length };
+      const t = pen[0], ux = Math.cos(t.ang), uy = Math.sin(t.ang);
+      const segs = [[(t.cx - ux * t.len / 2) / sc, (t.cy - uy * t.len / 2) / sc, (t.cx + ux * t.len / 2) / sc, (t.cy + uy * t.len / 2) / sc] as [number, number, number, number]];
+      return { count: 1, confidence: 0.62, status: "clear", strokes: strokes.length, segs };
+    }
     if (gs.filter((g) => g.length > 1).length !== 1 || gs.some((g) => g.length > 3)) return { count: null, confidence: 0.3, status: "unclear", strokes: strokes.length };
     gs.splice(0, gs.length, ...gs.filter((g) => g.length > 1));
     const g = gs[0];
