@@ -204,10 +204,10 @@ async function findPackages(img: Buffer): Promise<[number, number, number, numbe
   return boxes.sort((a, b) => a[1] - b[1] || a[0] - b[0]).slice(0, 12).map(([x, y, w, h]) => [x, y, w, h]);
 }
 
-const NOISE = new Set(("tablet tablets tab tabs capsule capsules caps film coated film-coated oral use for only keep store below above temperature batch lot exp mfg mfd date made in saudi arabia ksa pharmaceutical pharmaceuticals pharma industries industry company co ltd llc manufactured by under licence license from each contains contain rx prescription medicine medicinal product read leaflet package insert children reach out of sight dosage dose see sachets syrup suspension solution injection cream ointment drops ml mg mcg g iu extended release prolonged modified delayed sustained chewable effervescent dispersible " +
+const NOISE = new Set(("tablet tablets tab tabs capsule capsules caps film coated film-coated oral use for only keep store below above temperature batch lot exp mfg mfd date made in saudi arabia ksa pharmaceutical pharmaceuticals pharma industries industry company co ltd llc manufactured by under licence license from each contains contain rx prescription medicine medicinal product read leaflet package insert children reach out of sight dosage dose see sachets syrup suspension solution injection cream ointment drops ml mg mcg g iu extended release prolonged modified vegicaps vegicap softgel softgels soft gel gelatin vegetarian vegan delayed sustained chewable effervescent dispersible " +
   "analgesic anti-inflammatory antiinflammatory antipyretic antibiotic antihistamine antacid antiemetic decongestant painkiller relief fast acting strength forte plus extra junior adult adults kids pediatric " +
   "tabuk spimaco jamjoom hikma sudair julphar riyadh avalon pfizer novartis sanofi gsk glaxosmithkline bayer abbott astrazeneca merck roche lilly takeda servier sandoz teva amgen pharmaceuticals pharmaceutical tamer dawaa nahdi qassim aja " +
-  "أقراص اقراص قرص كبسولات كبسولة مغلفة مغلف بالفيلم للاستعمال الاستعمال عن طريق الفم يحفظ يحفظ بعيدا عن متناول الأطفال الاطفال درجة حرارة رقم التشغيلة تاريخ الانتهاء الإنتاج الانتاج صنع في المملكة العربية السعودية شركة مصنع للصناعات الدوائية دواء يحتوي كل شراب معلق محلول حقن كريم مرهم قطرة نشرة ممتد المفعول طويل سريع مسكن مسكنات مضاد مضادة للالتهاب للالتهابات خافض للحرارة للهيستامين لايسبب يسبب النعاس مزيل للاحتقان الاحتقان مزيل تبوك الدوائية سبيماكو جمجوم الحكمة جلفار ملجم ملغ مجم").split(/\s+/));
+  "أقراص اقراص قرص كبسولات كبسولة مغلفة مغلف بالفيلم للاستعمال الاستعمال عن طريق الفم يحفظ يحفظ بعيدا عن متناول الأطفال الاطفال درجة حرارة رقم التشغيلة تاريخ الانتهاء الإنتاج الانتاج صنع في المملكة العربية السعودية شركة مصنع للصناعات الدوائية دواء يحتوي كل شراب معلق محلول حقن كريم مرهم قطرة نشرة ممتد المفعول طويل رخوة رخو هلامية نباتية سريع مسكن مسكنات مضاد مضادة للالتهاب للالتهابات خافض للحرارة للهيستامين لايسبب يسبب النعاس مزيل للاحتقان الاحتقان مزيل تبوك الدوائية سبيماكو جمجوم الحكمة جلفار ملجم ملغ مجم").split(/\s+/));
 
 function nameFromOcr(lines: (OcrLine & { pass: number })[]) {
   type Cand = { key: string; text: string; score: number; conf: number; passes: Set<number>; bbox: { x0: number; y0: number; x1: number; y1: number } };
@@ -240,7 +240,9 @@ function nameFromOcr(lines: (OcrLine & { pass: number })[]) {
   if (!best) return { name: null, candidates: [], strength, nameConfidence: 0, bbox: null };
   const margin = uniq[1] ? Math.min(1, (best.score - uniq[1].score) / best.score + 0.5) : 1;
   const agree = best.passes.size > 1 ? 1 : 0.8;
-  return { name: best.text, candidates: uniq.slice(1, 4).map((c) => c.text), strength, nameConfidence: Math.round(best.conf * margin * agree * 100) / 100, bbox: best.bbox };
+  // Alternatives: only readings seen the same way in at least two image versions, read clearly.
+  const steady = uniq.slice(1).filter((c) => c.passes.size >= 2 && c.conf >= 0.75).slice(0, 3).map((c) => c.text);
+  return { name: best.text, candidates: steady, strength, nameConfidence: Math.round(best.conf * margin * agree * 100) / 100, bbox: best.bbox };
 }
 
 // ── Checking OCR readings against known medication names ──
@@ -443,13 +445,15 @@ async function analyzeLocally(img: Buffer): Promise<AnalyzeResult> {
       // Prefer a brand name, then the printed generic name; other matches become alternatives.
       const top = known[0];
       const conf = Math.min(0.95, top.sim * (0.82 + 0.05 * Math.min(3, top.passes.size)));
-      name = { name: top.e.name, candidates: [...new Set(known.slice(1).filter((k) => k.sim >= 0.9).slice(0, 3).map((k) => k.e.name))], strength: name.strength, nameConfidence: Math.round(conf * 100) / 100 };
+      // alternatives: other verified names on the same box (e.g. the generic name, the Arabic name)
+      const alt = known.slice(1).filter((k) => k.sim >= 0.9).map((k) => k.e.name);
+      const seen = new Set([top.e.name.toLowerCase()]);
+      name = { name: top.e.name, candidates: alt.filter((a) => !seen.has(a.toLowerCase()) && seen.add(a.toLowerCase())).slice(0, 3), strength: name.strength, nameConfidence: Math.round(conf * 100) / 100 };
       nameBox = top.bbox;
     } else if (name.name) {
-      // Not a name we know: show the most prominent reading, flagged for checking, and no
-      // "other readings" — unverified OCR text there is mostly packaging words or noise.
+      // Not a name we know: show the most prominent reading, flagged for checking; alternatives are
+      // limited to readings that came out the same in several image versions (see nameFromOcr).
       name.nameConfidence = Math.min(name.nameConfidence, 0.45);
-      name.candidates = [];
     }
     const textBoxes = lines.filter((l) => l.pass === 0).flatMap((l) => l.words).filter((w) => w.confidence >= 40 && !/^[|Il1!\/\\]+$/.test(w.text.trim())).map((w) => ({ x0: w.bbox.x0 / scale, y0: w.bbox.y0 / scale, x1: w.bbox.x1 / scale, y1: w.bbox.y1 / scale }));
     const marks = await detectMarks(crop, textBoxes);
