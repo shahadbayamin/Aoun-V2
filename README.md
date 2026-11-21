@@ -11,7 +11,14 @@
 ![Vercel](https://img.shields.io/badge/Deployed_on-Vercel-000000?logo=vercel&logoColor=white)
 ![Languages](https://img.shields.io/badge/UI-Arabic_%7C_English-0E7C86)
 
-<p align="center"><img src="docs/screenshots/home-en.png" alt="Aoun home page" width="900"></p>
+<div dir="rtl">
+
+**عون** منصة تربط المستشفيات ببعضها، فتنتقل أشعة المريض معه أينما ذهب. تُرفع الأشعة مرة واحدة في أي مستشفى، ويفتحها الطبيب في أي مستشفى آخر بمسح رمز QR من جوال المريض، دون تكرار الفحص ودون انتظار الملفات. تعمل بالعربية والإنجليزية، وتضم ٢٠٠ مستشفى في المملكة، ومساعداً ذكياً يلخّص الملف الطبي، وماسحاً ذكياً يقرأ أسماء الأدوية وخطوط الصيدلي من صور العلب.
+
+</div>
+
+<p align="center"><img src="docs/demo.gif" alt="Patient scans medicine boxes, then a doctor opens the patient's imaging" width="900"></p>
+<p align="center"><sub>The patient scans two medicine boxes; a doctor at another hospital opens the patient's imaging.</sub></p>
 
 Aoun links hospitals so a patient's X-rays, CT and MRI follow them. When a patient arrives at a different hospital, the doctor scans the patient's card and immediately sees the imaging, reports and key medical information from other hospitals — no repeated scans, no waiting for files.
 

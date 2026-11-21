@@ -16,3 +16,4 @@ wallet/apple/*.cer
 wallet/google/*.json
 __pycache__
 حسابات الأطباء.csv
+next-env.d.ts
