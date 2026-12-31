@@ -3,7 +3,7 @@
  *   1. database: apply migrations (tracked in _taree_migrations) — same files the Mac app uses
  *   2. secrets: generate the encryption keys once and keep them in the database (unless set as env vars)
  *   2b. optional one-time copy of another Aoun database (IMPORT_FROM_DATABASE_URL)
- *   3. demo data: load it on the first deploy (or when prisma/seed-version changes)
+ *   3. demo data: load it only into an empty database (or with ALLOW_RESEED=yes)
  *   4. prisma generate + next build
  */
 import fs from "node:fs";
@@ -88,9 +88,16 @@ const want = fs.existsSync(path.join(ROOT, "prisma", "seed-version")) ? fs.readF
   }
 }
 const hospitals = (await client.query(`SELECT count(*)::int AS n FROM "Hospital"`)).rows[0].n;
+const users = (await client.query(`SELECT count(*)::int AS n FROM "User"`)).rows[0].n;
 const have = (await client.query(`SELECT "value" FROM "AppSecret" WHERE "name" = 'SEED_VERSION'`)).rows[0]?.value;
 await client.end();
-if (!hospitals || have !== want) {
+// Demo data is loaded only into an EMPTY database. It replaces everything, so it never runs over data
+// that is already here (patients, imaging, changed passwords) — even when prisma/seed-version changes —
+// unless the environment variable ALLOW_RESEED is set to "yes" for that one deploy.
+const allowReseed = (process.env.ALLOW_RESEED || "").trim().toLowerCase() === "yes";
+if (users && (!hospitals || have !== want) && !allowReseed) {
+  log(`existing data kept — demo data not reloaded (version ${have ?? "?"} → ${want}); set ALLOW_RESEED=yes for one deploy to wipe and reload it`);
+} else if (!users || allowReseed && (!hospitals || have !== want)) {
   log("loading demo data (version", want + ")");
   run(process.execPath, [path.join(ROOT, "node_modules/tsx/dist/cli.mjs"), "prisma/seed.ts"]);
   const c2 = new pg.Client({ connectionString: direct });

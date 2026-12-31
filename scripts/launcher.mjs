@@ -187,26 +187,35 @@ END LOOP; END $$;`); } catch (e) { log("sequence check skipped:", e?.message || 
       try { (await import("node:child_process")).execFileSync("osascript", ["-e", `display dialog "تعذّر استيراد البيانات من الموقع. / Online import failed.\n\n${String(e?.message || e).replace(/["\\]/g, "").slice(0, 300)}" with title "عون Aoun" buttons {"OK"} default button 1`]); } catch {}
     }
   }
-  let seeded = false;
+  let hasHospitals = false, hasData = false;
   if (hadSchema) {
-    const c = await client.query(`SELECT count(*)::int AS n FROM "Hospital"`);
-    seeded = c.rows[0].n > 0;
+    hasHospitals = (await client.query(`SELECT count(*)::int AS n FROM "Hospital"`)).rows[0].n > 0;
+    hasData = (await client.query(`SELECT count(*)::int AS n FROM "User"`)).rows[0].n > 0;
   }
   await client.end();
-  // Re-seed when the bundled demo dataset version changes (e.g. after an update of the app).
+  // Demo data is loaded only into an EMPTY database. A newer bundled demo version never wipes data that
+  // is already here (patients, imaging, changed passwords) unless that is asked for explicitly by
+  // creating the file .taree-data/allow-reseed.
   const verFile = path.join(ROOT, "prisma", "seed-version");
   const want = fs.existsSync(verFile) ? fs.readFileSync(verFile, "utf8").trim() : "1";
   const haveFile = path.join(DATA, "seed-version");
   const have = fs.existsSync(haveFile) ? fs.readFileSync(haveFile, "utf8").trim() : "1";
-  if (seeded && want !== have) { log("demo data version", have, "→", want, "— reloading demo data"); seeded = false; }
+  const allowFile = path.join(DATA, "allow-reseed");
+  const allowReseed = fs.existsSync(allowFile);
+  let seeded = hasData || hasHospitals;
+  if (want !== have) {
+    if (!hasData || allowReseed) { log("demo data version", have, "→", want, "— reloading demo data"); seeded = false; }
+    else log("demo data version", have, "→", want, "— kept the existing data (create .taree-data/allow-reseed to reload the demo data)");
+  }
   if (!seeded) {
     notify("تحميل البيانات التجريبية… / Loading demo data…");
     run([bin("tsx/dist/cli.mjs"), "prisma/seed.ts"], "demo seed");
     fs.writeFileSync(haveFile, want);
+    if (allowReseed) fs.rmSync(allowFile, { force: true });
   }
   // Hospitals directory across Saudi Arabia (added once; safe to re-run).
   const hospMark = path.join(DATA, "hospitals-ksa-v3");
-  if (!fs.existsSync(hospMark) || !seeded) {
+  if (!fs.existsSync(hospMark) || !seeded || !hasHospitals) {
     run([bin("tsx/dist/cli.mjs"), "prisma/add-hospitals.ts"], "hospitals directory");
     fs.writeFileSync(hospMark, new Date().toISOString());
   }
