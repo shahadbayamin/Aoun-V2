@@ -14,8 +14,8 @@ import pg from "pg";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const log = (...a) => console.log("[aoun-build]", ...a);
-const run = (cmd, args) => {
-  const r = spawnSync(cmd, args, { cwd: ROOT, stdio: "inherit", env: process.env });
+const run = (cmd, args, extraEnv = {}) => {
+  const r = spawnSync(cmd, args, { cwd: ROOT, stdio: "inherit", env: { ...process.env, ...extraEnv } });
   if (r.status !== 0) { console.error(`[aoun-build] ${cmd} ${args.join(" ")} failed`); process.exit(r.status || 1); }
 };
 
@@ -99,7 +99,7 @@ if (users && (!hospitals || have !== want) && !allowReseed) {
   log(`existing data kept — demo data not reloaded (version ${have ?? "?"} → ${want}); set ALLOW_RESEED=yes for one deploy to wipe and reload it`);
 } else if (!users || allowReseed && (!hospitals || have !== want)) {
   log("loading demo data (version", want + ")");
-  run(process.execPath, [path.join(ROOT, "node_modules/tsx/dist/cli.mjs"), "prisma/seed.ts"]);
+  run(process.execPath, [path.join(ROOT, "node_modules/tsx/dist/cli.mjs"), "prisma/seed.ts"], { AOUN_CLOUD_SEED: "yes" });
   const c2 = new pg.Client({ connectionString: direct });
   await c2.connect();
   await c2.query(`INSERT INTO "AppSecret"("name","value") VALUES ('SEED_VERSION',$1) ON CONFLICT ("name") DO UPDATE SET "value" = EXCLUDED."value"`, [want]);

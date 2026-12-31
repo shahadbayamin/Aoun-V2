@@ -11,7 +11,7 @@
     "db:migrate": "prisma migrate deploy",
     "db:migrate:dev": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
-    "db:reset": "prisma migrate reset --force --skip-seed && tsx prisma/seed.ts",
+    "db:reset": "tsx scripts/check-local-db.ts && prisma migrate reset --force --skip-seed && tsx prisma/seed.ts",
     "demo:assets": "python3 scripts/generate_demo_assets.py",
     "test": "vitest run",
     "setup:env": "bash scripts/setup-env.sh",

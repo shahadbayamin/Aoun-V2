@@ -9,6 +9,7 @@ import { storage } from "../storage";
 import { MIME } from "../files";
 import { hospitalIdHash } from "../hospital-system/ris";
 import { addKsaHospitals } from "./hospitals-ksa";
+import { assertWipeAllowed } from "./local-only";
 
 /**
  * FICTIONAL DEMONSTRATION DATA ONLY.
@@ -43,6 +44,7 @@ export const DEMO = {
 const ASSETS = path.join(process.cwd(), "demo-assets");
 
 async function wipe(prisma: PrismaClient) {
+  assertWipeAllowed();
   const tables = await prisma.$queryRaw<{ tablename: string }[]>`
     SELECT tablename::text AS tablename FROM pg_tables WHERE schemaname = 'public' AND tablename NOT IN ('_prisma_migrations', '_taree_migrations', 'AppSecret')`;
   if (tables.length) {
